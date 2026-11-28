@@ -95,3 +95,40 @@ The three tests passed individually and as part of the combined seven-test suite
 These tests establish basic application availability and route registration. They do not verify database readiness, catalog filtering, report persistence or occupancy expiration.
 
 The planned INT-01 through INT-20 integration tests remain pending until the required application components and isolated database fixtures are available.
+
+## 7. Database Environment Safety Test
+
+**Date:** November 28, 2026
+
+| Test ID | Test function | Expected result | Oracle source | Status |
+|---|---|---|---|---|
+| API-004 | test_api_004_database_environment_safety | The foundation client removes the inherited DATABASE_URL environment variable, and the health endpoint continues to return HTTP 200 with the expected response body. | Issue #27 – Database safety requirement | PASS |
+
+### Additional Fixture Development
+
+The following reusable fixtures were added to tests/conftest.py:
+
+- sample_rooms: Three controlled synthetic room records.
+- fixed_now: A deterministic UTC timestamp for expiration testing.
+- sample_report: A synthetic accepted occupancy report.
+- Updated client: Temporarily removes DATABASE_URL during foundation API testing.
+
+### Actual Regression Results
+
+Command: `python -m pytest tests/ -v`
+
+- Tests collected: 8
+- Tests passed: 8
+- Tests failed: 0
+- Tests skipped: 0
+- Subtests passed: 4
+- Warnings: 1
+- Execution time: 0.20 seconds
+
+### Limitations
+
+API-004 verifies the removal of an inherited database environment variable during foundation testing. It does not establish PostgreSQL database isolation, environment restoration, transaction correctness, or safe database cleanup.
+
+The synthetic room and report fixtures have not yet been exercised by business API integration tests.
+
+Actual database integration remains dependent on Roshan's implementation and the agreed isolated test database configuration.
