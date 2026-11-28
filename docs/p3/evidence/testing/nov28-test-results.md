@@ -97,3 +97,39 @@ A subsequent verification run will record the exact committed version of these c
 - docs/p3/evidence/testing/test-inventory.md
 - Draft PR #32
 - Assignment issue #27
+
+## 10. Committed-Code Verification
+
+**Date:** November 28, 2026  
+**Branch:** p3/malak  
+**Commit tested:** d0297d04abcdf144a49efeff6ff69925e2ca92d5  
+**Working tree before execution:** Clean
+
+### Command
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m pytest tests/ -v --cov=roomradar --cov-branch --cov-report=term-missing --color=no 2>&1 | Tee-Object -FilePath "docs/p3/evidence/testing/nov28-test-output.txt"
+```
+
+### Actual Results
+
+- Tests collected: 8
+- Tests passed: 8
+- Tests failed: 0
+- Tests skipped: 0
+- Subtests passed: 4
+- Warnings: 1
+- Execution time: 0.35 seconds
+- Exit code: 0
+- Statement coverage: 93%
+- Branch coverage: 0%
+- Combined coverage: 91%
+
+Raw evidence: `docs/p3/evidence/testing/nov28-test-output.txt`
+
+The raw transcript was converted to UTF-8, and personal directory paths were replaced with [PROJECT_ROOT]. Actual test results remain unchanged.
+
+The committed-code verification reproduces the preliminary foundation results. No regression failures were observed.
+
+Actual PostgreSQL isolation, safe database cleanup, and business API integration remain unverified. The synthetic data fixtures are prepared but have not yet been exercised by business API tests.
