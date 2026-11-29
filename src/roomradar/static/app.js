@@ -25,6 +25,16 @@ const reportStatusEl = document.getElementById("report-status");
 
 let currentRoomIdentifier = null;
 let expirationTimerId = null;
+let amenityOptionsLoaded = false;
+let lastFocusedRoomButton = null;
+const roomListOccupancyEls = new Map();
+
+function updateListOccupancyLabel(roomIdentifier, label) {
+  const element = roomListOccupancyEls.get(roomIdentifier);
+  if (element) {
+    element.textContent = label;
+  }
+}
 
 function showStatus(el, message, isError) {
   el.textContent = message;
@@ -71,14 +81,34 @@ function buildRoomsQuery() {
   return query ? `?${query}` : "";
 }
 
+function populateAmenityOptions(rooms) {
+  const amenities = new Set();
+  for (const room of rooms) {
+    for (const amenity of room.amenities) {
+      amenities.add(amenity);
+    }
+  }
+
+  const sorted = Array.from(amenities).sort((a, b) => a.localeCompare(b));
+  for (const amenity of sorted) {
+    const option = document.createElement("option");
+    option.value = amenity;
+    option.textContent = amenity;
+    filterAmenityEl.appendChild(option);
+  }
+  amenityOptionsLoaded = true;
+}
+
 async function loadRooms() {
   showStatus(roomsStatusEl, "Loading rooms…", false);
   roomsEmptyEl.hidden = true;
   roomsListEl.innerHTML = "";
 
+  const query = buildRoomsQuery();
+
   let response;
   try {
-    response = await fetch(`/api/rooms${buildRoomsQuery()}`);
+    response = await fetch(`/api/rooms${query}`);
   } catch (err) {
     showStatus(roomsStatusEl, "Could not reach the server. Check your connection and try again.", true);
     return;
@@ -92,10 +122,17 @@ async function loadRooms() {
   const body = await response.json();
   showStatus(roomsStatusEl, "", false);
   renderRoomsList(body.rooms);
+
+  // The unfiltered catalog response is the only reliable source of every
+  // amenity value, since a filtered response may omit some.
+  if (!amenityOptionsLoaded && query === "") {
+    populateAmenityOptions(body.rooms);
+  }
 }
 
 function renderRoomsList(rooms) {
   roomsListEl.innerHTML = "";
+  roomListOccupancyEls.clear();
 
   if (rooms.length === 0) {
     roomsEmptyEl.hidden = false;
@@ -106,16 +143,19 @@ function renderRoomsList(rooms) {
   for (const room of rooms) {
     const fragment = roomItemTemplate.content.cloneNode(true);
     const button = fragment.querySelector(".room-item-button");
+    const occupancyEl = fragment.querySelector(".room-item-occupancy");
     fragment.querySelector(".room-item-identifier").textContent = room.room_identifier;
     fragment.querySelector(".room-item-building").textContent = room.building;
-    fragment.querySelector(".room-item-occupancy").textContent = room.occupancy.label;
-    button.addEventListener("click", () => openRoomDetail(room.room_identifier));
+    occupancyEl.textContent = room.occupancy.label;
+    button.addEventListener("click", () => openRoomDetail(room.room_identifier, button));
     roomsListEl.appendChild(fragment);
+    roomListOccupancyEls.set(room.room_identifier, occupancyEl);
   }
 }
 
-async function openRoomDetail(roomIdentifier) {
+async function openRoomDetail(roomIdentifier, triggerButton = null) {
   currentRoomIdentifier = roomIdentifier;
+  lastFocusedRoomButton = triggerButton;
   clearExpirationTimer();
   showStatus(reportStatusEl, "", false);
 
@@ -134,6 +174,7 @@ async function openRoomDetail(roomIdentifier) {
 
   const body = await response.json();
   renderRoomDetail(body.room);
+  detailCloseButton.focus();
 }
 
 function renderRoomDetail(room) {
@@ -146,9 +187,10 @@ function renderRoomDetail(room) {
   renderOccupancy(room.occupancy);
 }
 
-function renderOccupancy(occupancy) {
+function renderOccupancy(occupancy, roomIdentifier = currentRoomIdentifier) {
   clearExpirationTimer();
   detailOccupancyLabelEl.textContent = occupancy.label;
+  updateListOccupancyLabel(roomIdentifier, occupancy.label);
 
   if (occupancy.latest_report_time) {
     const reportedAt = new Date(occupancy.latest_report_time).toLocaleString();
@@ -160,6 +202,7 @@ function renderOccupancy(occupancy) {
   if (occupancy.remaining_seconds > 0) {
     expirationTimerId = setTimeout(() => {
       detailOccupancyLabelEl.textContent = "Unknown";
+      updateListOccupancyLabel(roomIdentifier, "Unknown");
     }, occupancy.remaining_seconds * 1000);
   }
 }
@@ -189,6 +232,11 @@ function closeRoomDetail() {
   currentRoomIdentifier = null;
   detailSection.hidden = true;
   showStatus(reportStatusEl, "", false);
+
+  if (lastFocusedRoomButton) {
+    lastFocusedRoomButton.focus();
+    lastFocusedRoomButton = null;
+  }
 }
 
 async function submitReport(observation) {
@@ -248,6 +296,12 @@ reportOccupiedButton.addEventListener("click", () => submitReport("Occupied"));
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     refreshCurrentOccupancy();
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !detailSection.hidden) {
+    closeRoomDetail();
   }
 });
 
