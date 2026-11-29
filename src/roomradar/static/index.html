@@ -4,12 +4,94 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RoomRadar</title>
+  <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <main>
+  <header class="app-header">
     <h1>RoomRadar</h1>
-    <p>Development starter. Room browsing and reporting are not implemented yet.</p>
-    <p><a href="/health">Check API health</a></p>
+    <p class="app-subtitle">Find a room and report whether it's empty or occupied.</p>
+  </header>
+
+  <main class="app-main">
+    <section class="rooms-panel" aria-labelledby="rooms-heading">
+      <h2 id="rooms-heading">Rooms</h2>
+
+      <form id="filter-form" class="filter-form">
+        <div class="filter-field">
+          <label for="filter-building">Building</label>
+          <input type="text" id="filter-building" name="building" autocomplete="off">
+        </div>
+        <div class="filter-field">
+          <label for="filter-capacity">Minimum capacity</label>
+          <input type="number" id="filter-capacity" name="minimum_capacity" min="1" step="1" autocomplete="off">
+        </div>
+        <div class="filter-field">
+          <label for="filter-amenity">Amenity</label>
+          <input type="text" id="filter-amenity" name="amenity" autocomplete="off">
+        </div>
+        <div class="filter-actions">
+          <button type="submit" id="filter-apply">Apply filters</button>
+          <button type="button" id="filter-clear">Clear</button>
+        </div>
+      </form>
+
+      <p id="rooms-status" class="status-message" role="status" aria-live="polite" hidden></p>
+
+      <ul id="rooms-list" class="rooms-list" aria-live="polite"></ul>
+      <p id="rooms-empty" class="empty-message" hidden>No rooms match the current filters.</p>
+    </section>
+
+    <section id="room-detail" class="room-detail" aria-labelledby="detail-heading" hidden>
+      <button type="button" id="detail-close" class="detail-close" aria-label="Close room details">&times;</button>
+      <h2 id="detail-heading">Room details</h2>
+
+      <dl class="detail-fields">
+        <div>
+          <dt>Room</dt>
+          <dd id="detail-room-identifier"></dd>
+        </div>
+        <div>
+          <dt>Building</dt>
+          <dd id="detail-building"></dd>
+        </div>
+        <div>
+          <dt>Capacity</dt>
+          <dd id="detail-capacity"></dd>
+        </div>
+        <div>
+          <dt>Amenities</dt>
+          <dd id="detail-amenities"></dd>
+        </div>
+      </dl>
+
+      <div class="occupancy-box">
+        <p>
+          Status:
+          <span id="detail-occupancy-label" class="occupancy-label"></span>
+        </p>
+        <p id="detail-occupancy-timing" class="occupancy-timing"></p>
+      </div>
+
+      <div class="report-actions">
+        <p>Report this room as:</p>
+        <button type="button" id="report-empty-btn" class="report-button report-empty">Empty</button>
+        <button type="button" id="report-occupied-btn" class="report-button report-occupied">Occupied</button>
+      </div>
+
+      <p id="report-status" class="status-message" role="status" aria-live="polite" hidden></p>
+    </section>
   </main>
+
+  <template id="room-item-template">
+    <li class="room-item">
+      <button type="button" class="room-item-button">
+        <span class="room-item-identifier"></span>
+        <span class="room-item-building"></span>
+        <span class="room-item-occupancy"></span>
+      </button>
+    </li>
+  </template>
+
+  <script src="/static/app.js"></script>
 </body>
 </html>
