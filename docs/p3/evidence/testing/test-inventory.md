@@ -132,3 +132,53 @@ API-004 verifies the removal of an inherited database environment variable durin
 The synthetic room and report fixtures have not yet been exercised by business API integration tests.
 
 Actual database integration remains dependent on Roshan's implementation and the agreed isolated test database configuration.
+
+## 8. Integrated Status Component Tests
+
+**Date:** November 29, 2026
+**Test author:** Raghameena Ramasubbu
+**Reviewer:** Malak Zaarour
+**Pull request:** #33
+**Source:** tests/test_status.py
+
+The following component tests were independently reviewed and
+executed before being merged into main.
+
+The IDs below are inventory reference IDs assigned for
+reporting and traceability purposes.
+
+| Test ID | Test function | Expected result | Oracle | Result |
+|---|---|---|---|---|
+| STAT-01 | test_missing_report_is_unknown | Unknown, null timestamps, zero remaining seconds | Contract §2 | PASS |
+| STAT-02 | test_active_report_shows_observation_label | Correct Empty and Occupied labels and timing | Contract §§2, 7 | PASS |
+| STAT-03 | test_fresh_report_has_full_lifetime | 3600 remaining seconds | Contract §7 | PASS |
+| STAT-04 | test_one_second_before_expiry_is_still_active | Reported Empty with one second remaining | Contract §7 | PASS |
+| STAT-05 | test_remaining_seconds_are_not_rounded | 30.5 remaining seconds | Contract §2 | PASS |
+| STAT-06 | test_expired_report_is_unknown_and_keeps_timestamps | Unknown, retained timestamps and zero remaining seconds | Contract §§2, 7 | PASS |
+
+## 9. Updated Combined Suite
+
+| Test owner | Executed | Passed |
+|---|---:|---:|
+| Adam | 4 | 4 |
+| Malak | 4 | 4 |
+| Raghameena | 6 | 6 |
+| Total | 14 | 14 |
+
+Commit tested: 25c47375e0c87a0f0ac10ae43ff486c85b44a7a6
+
+Supporting evidence:
+
+- nov29-test-results.md
+- nov29-test-output.txt
+- meena-status-review.md
+- meena-status-review-output.txt
+
+The exact 3601-second expiration boundary remains untested.
+
+The STAT tests verify component-level status calculation.
+They do not establish API integration, database persistence,
+or browser expiration behavior.
+
+The planned INT-01 through INT-20 business API integration
+tests remain pending.

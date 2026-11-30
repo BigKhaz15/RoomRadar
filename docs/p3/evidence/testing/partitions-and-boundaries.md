@@ -43,12 +43,12 @@ The expiration threshold is 3600 seconds after report submission. Controlled UTC
 
 The following cases assume an accepted Empty report.
 
-| Report age | Boundary position | Expected label | Remaining seconds | Timestamp | Test coverage |
-|---|---|---|---|---|---|
-| 0 seconds | Initial report age | Reported Empty | 3600 | Retained | NONE |
-| 3599 seconds | Immediately below expiration | Reported Empty | 1 | Retained | NONE |
-| 3600 seconds | Exact expiration boundary | Unknown | 0 | Retained | NONE |
-| 3601 seconds | Immediately above expiration | Unknown | 0 | Retained | NONE |
+| Report age | Boundary position | Expected label | Remaining seconds | Timestamp | Component test | API integration test |
+|---|---|---|---:|---|---|---|
+| 0 seconds | Initial report age | Reported Empty | 3600 | Retained | STAT-03 (remaining time only) | NONE |
+| 3599 seconds | Immediately below expiration | Reported Empty | 1 | Retained | STAT-04 (label and remaining time) | NONE |
+| 3600 seconds | Exact expiration boundary | Unknown | 0 | Retained | STAT-06 (Occupied report) | NONE |
+| 3601 seconds | Immediately above expiration | Unknown | 0 | Retained | NONE | NONE |
 
 Oracle: FR-01, FR-13, FR-14, ADR-03 and API contract §§2, 7.
 
@@ -89,3 +89,24 @@ The existing starter tests provide preliminary validation and error-handling evi
 Test coverage entries will be updated with stable test IDs as tests are implemented. Optional filtering partitions depend on the final delivered scope. Browser expiration verification will be coordinated with Tien and Jeimy.
 
 All representative room records and input values in this document are proposed synthetic test data.
+
+## 6. November 29 Component Coverage Update
+
+| Partition or condition | Component test | API integration test |
+|---|---|---|
+| Missing report | STAT-01 | NONE |
+| Current Empty report | STAT-02 | NONE |
+| Current Occupied report | STAT-02 | NONE |
+| Expired report | STAT-06 | NONE |
+| Fractional remaining seconds | STAT-05 | NONE |
+| Expired timestamp retention | STAT-06 | NONE |
+| Exact 3601-second boundary | NONE | NONE |
+
+Raghameena's component tests were reviewed and independently
+executed through PR #33. All six test functions passed.
+
+The exact 3601-second boundary remains an acknowledged
+coverage gap identified in REV-STATUS-01.
+
+Component coverage does not replace business API integration
+coverage. The API integration partitions remain pending.
