@@ -27,17 +27,34 @@ The initial pytest setup preserves the existing unittest error-handler tests and
 
 ### Testing Dependencies
 
-The following versions have been verified locally with Python 3.12.10:
+The shared testing dependencies are included in requirements-dev.txt
+following coordination with Adam on November 29, 2026.
 
-- pytest 9.2.0
-- pytest-cov 7.1.0
-- coverage 7.17.5
+Verified versions:
 
-Until the shared development dependencies are updated in coordination with Adam, install the testing tools locally:
+- Python: 3.12.10
+- pytest: 9.2.0
+- pytest-cov: 7.1.0
+- coverage: 7.17.5
+
+Install the development and testing dependencies from the repository
+root using the project's virtual environment:
 
 ```powershell
-python -m pip install pytest==9.2.0 pytest-cov==7.1.0 coverage==7.17.5
+python -m pip install -r requirements-dev.txt
 ```
+
+Verify dependency compatibility:
+
+```powershell
+python -m pip check
+```
+
+The dependency configuration was verified on November 29, 2026.
+No broken requirements were reported, and all 14 available tests
+passed, including eight subtests.
+
+The existing unittest tests remain compatible with pytest.
 
 ### Run All Tests
 
