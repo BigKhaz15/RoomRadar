@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
@@ -10,36 +9,8 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
-from roomradar.database import SYNTHETIC_ROOMS, init_schema, seed_synthetic_catalog
+from roomradar.database import SYNTHETIC_ROOMS, seed_synthetic_catalog
 from roomradar.repository import RoomNotFoundError, RoomRepository
-
-
-def _get_isolated_test_dsn() -> str:
-    test_dsn = os.getenv("TEST_DATABASE_URL", "").strip()
-    dev_dsn = os.getenv("DATABASE_URL", "").strip()
-    if not test_dsn:
-        pytest.skip("TEST_DATABASE_URL is not set; skipping PostgreSQL repository tests.")
-    if dev_dsn and test_dsn == dev_dsn:
-        raise RuntimeError(
-            "SAFETY ABORT: TEST_DATABASE_URL matches DATABASE_URL. "
-            "Use a separate database for tests."
-        )
-    return test_dsn
-
-
-@pytest.fixture()
-def pg_conn():
-    """Provide a clean schema in an isolated test database for each test."""
-    dsn = _get_isolated_test_dsn()
-    conn = psycopg.connect(dsn, row_factory=dict_row, autocommit=False)
-    try:
-        init_schema(conn)
-        with conn.transaction():
-            with conn.cursor() as cur:
-                cur.execute("TRUNCATE TABLE reports, rooms RESTART IDENTITY CASCADE;")
-        yield conn
-    finally:
-        conn.close()
 
 
 def test_t01_fresh_init_and_repeatable_seed_no_duplicates(pg_conn):
@@ -97,10 +68,10 @@ def test_t03_equal_timestamp_resolved_by_acceptance_order(pg_conn):
     assert latest.acceptance_order == second.acceptance_order
 
 
-def test_t04_concurrent_reports_same_room_consistent_acceptance_order(pg_conn):
+def test_t04_concurrent_reports_same_room_consistent_acceptance_order(pg_conn, test_database_url):
     """Oracle: FR-12 / ADR-02 — Concurrent submissions for the same room get consistent order."""
     seed_synthetic_catalog(pg_conn)
-    dsn = _get_isolated_test_dsn()
+    dsn = test_database_url
     worker_count = 8
 
     def submit_report(idx: int):

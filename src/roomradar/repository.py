@@ -80,12 +80,12 @@ class RoomRepository:
         )
 
     def get_latest_report(self, room_identifier: str) -> Optional[ReportRecord]:
-        """Return latest accepted report for a room, breaking equal timestamps by acceptance_order."""
+        """Return the latest accepted report based on acceptance_order."""
         sql = """
         SELECT room_identifier, observation, submission_time, acceptance_order
         FROM reports
         WHERE room_identifier = %s
-        ORDER BY submission_time DESC, acceptance_order DESC
+        ORDER BY acceptance_order DESC
         LIMIT 1;
         """
         with self._conn.cursor() as cur:
@@ -136,7 +136,7 @@ class RoomRepository:
                         INSERT INTO reports (
                             room_identifier, observation, submission_time, acceptance_order
                         )
-                        VALUES (%s, %s, NOW(), %s)
+                        VALUES (%s, %s, clock_timestamp(), %s)
                         RETURNING room_identifier, observation, submission_time, acceptance_order;
                         """,
                         (room_identifier, observation, next_order),
