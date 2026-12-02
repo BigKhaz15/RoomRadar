@@ -2,7 +2,8 @@
 
 **Author:** Malak Zaarour  
 **Date:** November 25, 2026  
-**Status:** Initial test planning
+**Last updated:** December 1, 2026
+**Status:** Component testing and preliminary regression testing completed; business API integration pending.
 
 ## 1. Test Design
 
@@ -63,7 +64,9 @@ Feature owners' test IDs and results will be incorporated into the final combine
 
 ## 5. Current Status and Limitations
 
-The tests listed in this inventory are planned and have not yet been implemented or executed.
+The business API integration tests listed in Section 2
+remain planned or conditional. Implemented foundation
+and component tests are documented in subsequent sections.
 
 The four existing starter error-handler tests passed on November 25, 2026, as recorded in starter-test-results.md. Those tests provide preliminary evidence only and do not verify the complete application.
 
@@ -182,3 +185,72 @@ or browser expiration behavior.
 
 The planned INT-01 through INT-20 business API integration
 tests remain pending.
+
+## 10. Integrated Catalog Component Tests
+
+**Date:** December 1, 2026  
+**Test author:** Raghameena Ramasubbu  
+**Reviewer:** Malak Zaarour  
+**Pull request:** #35  
+**Source:** tests/test_catalog.py
+
+The following catalog component tests were independently
+reviewed and executed before being merged into main.
+
+| Test ID | Test function | Expected result | Oracle | Result |
+|---|---|---|---|---|
+| C01 | test_c01_no_filters_returns_every_room | All rooms returned in identifier order | Contract §3 | PASS |
+| C02 | test_c02_results_ordered_by_room_identifier | Results sorted by room_identifier | Contract §3 | PASS |
+| C03 | test_c03_building_returns_all_and_only_that_building | Only rooms in the requested building | Contract §3 | PASS |
+| C04 | test_c04_minimum_capacity_includes_boundary_and_above | Rooms meeting or exceeding the capacity threshold | Contract §3 | PASS |
+| C05 | test_c05_amenity_excludes_rooms_without_it | Only rooms containing the requested amenity | Contract §3 | PASS |
+| C06 | test_c06_combined_filters_use_and | All supplied filters satisfied using AND logic | Contract §3 | PASS |
+| C07 | test_c07_no_matches_returns_empty_list | Empty list when no rooms match | Contract §3 | PASS |
+| C08 | test_c08_known_room_returns_its_record | Correct room record returned | Contract §6 | PASS |
+| C09 | test_c09_unknown_room_returns_none | None returned | Contract §6 | PASS |
+
+The catalog tests use an in-memory FakeRepository.
+Actual PostgreSQL queries and HTTP-level integration
+remain unverified.
+
+## 11. Updated Combined Suite – December 1
+
+| Test owner | Executed | Passed |
+|---|---:|---:|
+| Adam | 4 | 4 |
+| Malak | 4 | 4 |
+| Raghameena – Status | 6 | 6 |
+| Raghameena – Catalog | 9 | 9 |
+| Total | 23 | 23 |
+
+Commit tested: bad0d173c087e60874b45a65425eeeaeadb451d9
+
+- Tests failed: 0
+- Tests skipped: 0
+- Subtests passed: 16
+- Warnings: 1
+- Execution time: 0.53 seconds
+- Exit code: 0
+- Statement coverage: 92.8%
+- Branch coverage: 78.6%
+- Rounded combined coverage: 92%
+
+Supporting evidence:
+
+- dec01-test-results.md
+- dec01-test-output.txt
+- meena-catalog-review.md
+- meena-catalog-review-output.txt
+
+### Remaining Limitations
+
+- Actual PostgreSQL integration remains unverified.
+- Isolated database fixtures and safe cleanup remain pending.
+- Exact 3601-second expiration boundary remains untested.
+- Business API integration tests INT-01 through INT-20
+  remain pending or conditional.
+- Browser behavior requires separate verification.
+
+The component tests provide preliminary evidence for
+the planned integration scenarios but do not establish
+complete application integration.

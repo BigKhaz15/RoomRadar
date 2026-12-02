@@ -2,7 +2,8 @@
 
 **Author:** Malak Zaarour  
 **Date:** November 25, 2026  
-**Status:** Initial test planning
+**Last updated:** December 1, 2026  
+**Status:** Component coverage updated; business API integration pending.
 
 ## 1. Objective
 
@@ -110,3 +111,93 @@ coverage gap identified in REV-STATUS-01.
 
 Component coverage does not replace business API integration
 coverage. The API integration partitions remain pending.
+
+## 7. December 1 Component Coverage Update
+
+**Test author:** Raghameena Ramasubbu  
+**Reviewer:** Malak Zaarour  
+**Pull request:** #35  
+**Source:** tests/test_catalog.py
+
+### 7.1 Catalog Equivalence Partitions
+
+| Partition or condition | Component test | API integration test |
+|---|---|---|
+| No active filters | C01 | NONE |
+| Existing building | C03 | NONE |
+| Nonexistent building | C07 | NONE |
+| Incorrect building capitalization | C07 | NONE |
+| Matching amenity | C05 | NONE |
+| Nonexistent amenity | C07 | NONE |
+| Room with no amenities | C05 | NONE |
+| Matching building and capacity | C06 | NONE |
+| Matching building and amenity | C06 | NONE |
+| Matching all three filters | C06 | NONE |
+| Combined filters with no matches | C07 | NONE |
+| Existing room identifier | C08 | NONE |
+| Nonexistent room identifier | C09 | NONE |
+| Unordered input catalog | C01, C02 | NONE |
+
+Oracle: API contract §§3, 6.
+
+### 7.2 Minimum-Capacity Boundary Coverage
+
+The catalog component tests use synthetic rooms with
+capacities of 3, 4, 6, 8, and 10.
+
+| Condition | Representative input | Expected result | Component test | API integration test |
+|---|---|---|---|---|
+| Room capacity below threshold | Capacity 3; threshold 4 | Room excluded | C04 | NONE |
+| Room capacity equal to threshold | Capacity 4; threshold 4 | Room included | C04 | NONE |
+| Room capacity above threshold | Capacity 6; threshold 4 | Room included | C04 | NONE |
+| Threshold above maximum capacity | Minimum capacity 11 | Empty list | C07 | NONE |
+| Invalid lower boundary | Minimum capacity 0 | 422 VALIDATION_ERROR | NONE | NONE |
+| Minimum valid input | Minimum capacity 1 | All fixture rooms returned | NONE | NONE |
+
+Oracle: FR-07 and API contract §3.
+
+These component-level boundary checks supplement the
+planned API boundary cases in Section 3.2. They use a
+different synthetic catalog and do not replace those cases.
+
+### 7.3 Verification Results
+
+All nine catalog component tests were independently
+executed and passed during the review of PR #35.
+
+The December 1 combined regression suite produced:
+
+- Tests collected: 23
+- Tests passed: 23
+- Tests failed: 0
+- Tests skipped: 0
+- Subtests passed: 16
+
+Commit tested:
+bad0d173c087e60874b45a65425eeeaeadb451d9
+
+Supporting evidence:
+
+- meena-catalog-review.md
+- meena-catalog-review-output.txt
+- dec01-test-results.md
+- dec01-test-output.txt
+
+### 7.4 Remaining Coverage Gaps
+
+- Actual PostgreSQL-backed catalog queries: NONE.
+- HTTP-level filter validation: NONE.
+- Invalid minimum-capacity API inputs: NONE.
+- Database-backed room lookup: NONE.
+- Report persistence and transaction rollback: NONE.
+- Acceptance-order verification: NONE.
+- Exact 3601-second expiration boundary: NONE.
+- Browser expiration behavior: Not yet verified.
+
+The catalog tests use an in-memory FakeRepository.
+Their successful execution establishes component-level
+filtering behavior but does not establish actual database
+or HTTP integration.
+
+The planned integration tests remain pending until the
+required database and API implementations are available.
