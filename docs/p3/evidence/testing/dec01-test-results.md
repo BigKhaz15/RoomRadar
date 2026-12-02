@@ -129,3 +129,46 @@ No regressions were detected within the exercised scope.
 
 Further database and API integration testing will be performed
 when the required implementations become available.
+
+
+## 10. Independent Coverage Reproduction
+
+Date: December 2, 2026
+
+During the review of PR #32, Noor reported 90% combined
+coverage across 115 statements using Python 3.14.4.
+
+The original December 1 measurement was reproduced in a
+separate detached Git worktree at commit:
+
+bad0d173c087e60874b45a65425eeeaeadb451d9
+
+Environment:
+
+- Windows
+- Python 3.12.10
+- pytest 9.2.0
+- pytest-cov 7.1.0
+- coverage 7.17.5
+
+| Measurement | Original run | Reproduced run | Reviewer run |
+|---|---:|---:|---:|
+| Python version | 3.12.10 | 3.12.10 | 3.14.4 |
+| Passing tests | 23 | 23 | 23 |
+| Passing subtests | 16 | 16 | 16 |
+| Total statements | 139 | 139 | 115 |
+| Combined coverage | 92% | 92% | 90% |
+| Execution time | 0.53s | 0.48s | 0.35s |
+
+The original coverage measurement was successfully
+reproduced in the recorded environment.
+
+Both Python environments reported identical passing
+test and subtest counts. Differences in interpreter
+versions and coverage analysis may contribute to the
+different statement counts, but the exact cause has
+not been independently established.
+
+Coverage measurements should therefore be interpreted
+alongside their recorded interpreter version, tool
+versions and source revision.

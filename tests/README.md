@@ -56,6 +56,26 @@ passed, including eight subtests.
 
 The existing unittest tests remain compatible with pytest.
 
+#### Known TestClient Dependency Warning
+
+The current httpx dependency produces a
+StarletteDeprecationWarning recommending httpx2.
+
+The existing dependency is intentionally retained for
+this checkpoint to preserve the tested configuration
+and avoid introducing an unverified dependency migration
+during final integration.
+
+The warning remains visible in the testing evidence.
+All 36 tests passed on December 2, 2026, despite the warning.
+
+Migration to the recommended TestClient dependency should
+be coordinated with the team and followed by a complete
+regression run.
+
+The warning does not establish compatibility with future
+Starlette versions.
+
 ### Run All Tests
 
 From the repository root, using the project's virtual environment:
