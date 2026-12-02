@@ -1,0 +1,28 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- [WORKSPACE]\RoomRadar\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: [WORKSPACE]\RoomRadar-meena-review
+plugins: anyio-4.16.0, cov-7.1.0
+collecting ... collected 15 items
+
+tests/test_catalog.py::FindRoomsTests::test_c01_no_filters_returns_every_room PASSED [  6%]
+tests/test_catalog.py::FindRoomsTests::test_c02_results_ordered_by_room_identifier PASSED [ 13%]
+tests/test_catalog.py::FindRoomsTests::test_c03_building_returns_all_and_only_that_building PASSED [ 20%]
+tests/test_catalog.py::FindRoomsTests::test_c04_minimum_capacity_includes_boundary_and_above PASSED [ 26%]
+tests/test_catalog.py::FindRoomsTests::test_c05_amenity_excludes_rooms_without_it PASSED [ 33%]
+tests/test_catalog.py::FindRoomsTests::test_c06_combined_filters_use_and 
+tests/test_catalog.py::FindRoomsTests::test_c06_combined_filters_use_and PASSED [ 40%]
+tests/test_catalog.py::FindRoomsTests::test_c07_no_matches_returns_empty_list 
+tests/test_catalog.py::FindRoomsTests::test_c07_no_matches_returns_empty_list PASSED [ 46%]
+tests/test_catalog.py::FindRoomTests::test_c08_known_room_returns_its_record PASSED [ 53%]
+tests/test_catalog.py::FindRoomTests::test_c09_unknown_room_returns_none PASSED [ 60%]
+tests/test_status.py::DeriveStatusTests::test_active_report_shows_observation_label 
+tests/test_status.py::DeriveStatusTests::test_active_report_shows_observation_label PASSED [ 66%]
+tests/test_status.py::DeriveStatusTests::test_expired_report_is_unknown_and_keeps_timestamps 
+tests/test_status.py::DeriveStatusTests::test_expired_report_is_unknown_and_keeps_timestamps PASSED [ 73%]
+tests/test_status.py::DeriveStatusTests::test_fresh_report_has_full_lifetime PASSED [ 80%]
+tests/test_status.py::DeriveStatusTests::test_missing_report_is_unknown PASSED [ 86%]
+tests/test_status.py::DeriveStatusTests::test_one_second_before_expiry_is_still_active PASSED [ 93%]
+tests/test_status.py::DeriveStatusTests::test_remaining_seconds_are_not_rounded PASSED [100%]
+
+=================== 15 passed, 12 subtests passed in 0.11s ====================
