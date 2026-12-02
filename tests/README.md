@@ -89,11 +89,102 @@ python -m pytest tests/ --collect-only -q
 
 The client fixture in tests/conftest.py provides a FastAPI TestClient for the actual RoomRadar application and closes the client after each test.
 
-### Database Safety
+### Database Safety and PostgreSQL Integration
 
-The current foundation tests do not require a database. Before database-backed integration tests are introduced, an isolated PostgreSQL test database must be configured in coordination with Roshan.
+The PostgreSQL integration tests require a dedicated,
+disposable test database containing synthetic data only.
 
-Tests must never initialize, modify, or clear normal development or demonstration data.
+Verified local environment:
+
+- PostgreSQL 17.12
+- psycopg 3.3.9
+- Database: roomradar_test
+- Database role: roomradar_test_user
+
+Create the test database with the dedicated test role
+as its owner. The role must not have superuser,
+database creation, or role creation privileges.
+
+Never use development, demonstration, or production
+data for integration testing.
+
+Configure TEST_DATABASE_URL in the terminal session.
+Do not store credentials in tracked files or Git commits.
+
+Example PowerShell configuration:
+
+```powershell
+$password = Read-Host "Test database password" -AsSecureString
+$plainPassword = [System.Net.NetworkCredential]::new("", $password).Password
+$encodedPassword = [uri]::EscapeDataString($plainPassword)
+$env:TEST_DATABASE_URL = "postgresql://roomradar_test_user:${encodedPassword}@localhost:5432/roomradar_test"
+Remove-Variable password, plainPassword, encodedPassword
+```
+
+Verify the connection identity:
+
+```powershell
+python -c "import os, psycopg; conn = psycopg.connect(os.environ['TEST_DATABASE_URL']); print(conn.execute('SELECT current_database(), current_user').fetchone()); conn.close()"
+```
+
+Expected result:
+
+```text
+('roomradar_test', 'roomradar_test_user')
+```
+
+### Shared PostgreSQL Fixtures
+
+The following shared fixtures are defined in
+tests/conftest.py:
+
+- test_database_url: Validates the database configuration.
+- pg_conn: Initializes and resets the isolated database.
+- seeded_pg_conn: Provides the seeded synthetic catalog.
+
+Repository tests reuse these fixtures.
+
+Safety checks reject identical development and test
+URLs, matching detected database identities, incorrect
+database names, and incorrect database roles.
+
+Test records are cleared before and after each test.
+Cleanup was independently verified following both
+successful and intentionally failed tests.
+
+If TEST_DATABASE_URL is absent, database-dependent
+tests are skipped.
+
+These mechanisms reduce accidental data modification
+risk but require a dedicated disposable test database.
+
+### Run PostgreSQL Integration Tests
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m pytest tests/test_repository.py tests/test_integration.py -v
+```
+
+### Run the Combined Suite With Coverage
+
+```powershell
+python -m pytest tests/ -v --cov=roomradar --cov-branch --cov-report=term-missing
+```
+
+### Latest Verified Results
+
+December 2, 2026:
+
+- 36 tests passed
+- 0 failures
+- 16 subtests passed
+- Statement coverage: 78.49%
+- Branch coverage: 65.79%
+- Combined coverage: 76.90%
+
+Business HTTP endpoints were unavailable during this
+execution. The passing tests do not establish complete
+HTTP or browser integration.
 
 ### Testing Evidence
 

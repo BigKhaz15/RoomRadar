@@ -2,8 +2,8 @@
 
 **Author:** Malak Zaarour  
 **Date:** November 25, 2026  
-**Last updated:** December 1, 2026
-**Status:** Component testing and preliminary regression testing completed; business API integration pending.
+**Last updated:** December 2, 2026
+**Status:** Available component and PostgreSQL integration testing completed; business HTTP integration pending.
 
 ## 1. Test Design
 
@@ -254,3 +254,106 @@ Supporting evidence:
 The component tests provide preliminary evidence for
 the planned integration scenarios but do not establish
 complete application integration.
+
+## 12. PostgreSQL Repository Integration Tests
+
+**Date:** December 2, 2026
+**Test author:** Roshan
+**Integration testing and shared fixtures:** Malak Zaarour
+**Source:** tests/test_repository.py
+**Related pull request:** #34
+
+| Test ID | Scenario | Oracle | Result |
+|---|---|---|---|
+| T01 | Repeatable initialization and seeding | ADR-02; Issue #24 | PASS |
+| T02 | Report persistence and timestamp retention | FR-11; ADR-02 | PASS |
+| T03 | Equal-timestamp acceptance ordering | FR-12; ADR-02 | PASS |
+| T04 | Eight concurrent report submissions | FR-12; ADR-02 | PASS |
+| T05 | Transaction rollback and prior-report preservation | FR-15; ADR-02 | PASS |
+| T06 | Nonexistent room rejection | FR-15 | PASS |
+
+All six repository tests passed against an actual isolated
+PostgreSQL database using the shared fixtures.
+
+## 13. Database-Backed Integration Tests
+
+**Author:** Malak Zaarour
+**Source:** tests/test_integration.py
+
+The following inventory reference IDs identify the seven
+database-backed integration tests.
+
+| Reference ID | Scenario | Related planned API test | Result |
+|---|---|---|---|
+| DBI-01 | Latest report selected by acceptance order | INT-15 | PASS after fix |
+| DBI-02 | Retrieve all seeded catalog rooms | INT-01 | PASS |
+| DBI-03 | Combined catalog filters | INT-03 | PASS |
+| DBI-04 | No matching catalog rooms | INT-04 | PASS |
+| DBI-05 | Existing and nonexistent room lookups | INT-16, INT-17 | PASS |
+| DBI-06 | Missing-report status | INT-10 | PASS |
+| DBI-07 | Expiration at 3599, 3600 and 3601 seconds | INT-11, INT-12, INT-13 | PASS |
+
+DBI-01 initially failed because the repository prioritized
+submission timestamps over acceptance order. The production
+query was corrected, and the regression test subsequently
+passed.
+
+See dec02-test-results.md for defect DEF-01.
+
+These tests establish database-backed component integration.
+The corresponding business HTTP integration scenarios
+remain pending.
+
+## 14. Database Safety Verification
+
+| Reference ID | Safety scenario | Result |
+|---|---|---|
+| SAFE-01 | Identical development and test URLs rejected | PASS |
+| SAFE-02 | Different URLs targeting the same database rejected | PASS |
+| SAFE-03 | Incorrect database identity rejected | PASS |
+| SAFE-04 | Valid isolated database connection | PASS |
+| SAFE-05 | Cleanup after successful tests | PASS |
+| SAFE-06 | Cleanup after intentionally failed test | PASS |
+
+These manual safety verification scenarios are separate
+from the 36 permanent regression tests.
+
+The intentionally failing cleanup probe was removed
+after successful verification.
+
+## 15. December 2 Combined Regression Suite
+
+| Contribution | Executed | Passed |
+|---|---:|---:|
+| Adam - Error handling | 4 | 4 |
+| Malak - Foundation API | 4 | 4 |
+| Raghameena - Status | 6 | 6 |
+| Raghameena - Catalog | 9 | 9 |
+| Roshan - Repository | 6 | 6 |
+| Malak - Database integration | 7 | 7 |
+| Total | 36 | 36 |
+
+Implementation commit:
+a67c44ba4d3c39531097a90041014032bb1354d6
+
+- Tests failed: 0
+- Tests skipped: 0
+- Subtests passed: 16
+- Warnings: 1
+- Execution time: 4.97 seconds
+- Statement coverage: 78.49%
+- Branch coverage: 65.79%
+- Combined coverage: 76.90% (rounded to 77%)
+
+Supporting evidence:
+
+- dec02-test-results.md
+- dec02-test-output.txt
+- dec02-coverage-totals.json
+
+Business HTTP integration tests INT-01 through INT-20
+remain pending or conditional because the required
+HTTP endpoints were unavailable during this execution.
+
+The database-backed tests provide supporting evidence,
+but they do not replace HTTP-level verification.

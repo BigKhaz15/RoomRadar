@@ -2,8 +2,8 @@
 
 **Author:** Malak Zaarour  
 **Date:** November 25, 2026  
-**Last updated:** December 1, 2026  
-**Status:** Component coverage updated; business API integration pending.
+**Last updated:** December 2, 2026
+**Status:** Component and PostgreSQL integration coverage updated; business HTTP integration pending.
 
 ## 1. Objective
 
@@ -201,3 +201,80 @@ or HTTP integration.
 
 The planned integration tests remain pending until the
 required database and API implementations are available.
+
+## 8. December 2 PostgreSQL Integration Coverage
+
+### 8.1 Database and Component Integration
+
+| Partition or condition | Test evidence | Result | HTTP integration |
+|---|---|---|---|
+| All seeded rooms | T01, DBI-02 | PASS | NONE |
+| Existing room identifier | T01, DBI-05 | PASS | NONE |
+| Nonexistent room lookup | T01, DBI-05 | PASS | NONE |
+| Nonexistent room report submission | T06 | PASS | NONE |
+| Combined matching filters | DBI-03 | PASS | NONE |
+| No matching rooms | DBI-04 | PASS | NONE |
+| Valid Empty report persistence | T05 | PASS | NONE |
+| Valid Occupied report persistence | T02 | PASS | NONE |
+| Missing report | DBI-06 | PASS | NONE |
+| Failed storage transaction | T05 | PASS | NONE |
+| Concurrent report submissions | T04 | PASS | NONE |
+| Repeatable database initialization and seeding | T01 | PASS | NONE |
+
+### 8.2 Expiration Boundary Update
+
+| Report age | Expected label | Remaining seconds | Integration evidence | Result |
+|---|---|---:|---|---|
+| 3599 seconds | Reported Empty | 1 | DBI-07 | PASS |
+| 3600 seconds | Unknown | 0 | DBI-07 | PASS |
+| 3601 seconds | Unknown | 0 | DBI-07 | PASS |
+
+The exact 3601-second boundary identified during the
+November 29 review has now been exercised through
+database-backed integration testing.
+
+HTTP and browser expiration behavior remain unverified.
+
+### 8.3 Acceptance Ordering Update
+
+| Condition | Test evidence | Result |
+|---|---|---|
+| One accepted report | T02 | PASS |
+| Equal submission timestamps | T03 | PASS |
+| Concurrent accepted reports | T04 | PASS |
+| Greater acceptance order with earlier timestamp | DBI-01 | PASS after fix |
+| Failed subsequent transaction | T05 | PASS |
+
+DBI-01 initially exposed defect DEF-01. The repository
+query was corrected to prioritize acceptance_order.
+
+### 8.4 Database Safety Partitions
+
+| Condition | Evidence | Result |
+|---|---|---|
+| Identical development and test URLs | SAFE-01 | PASS |
+| Different URLs for the same database | SAFE-02 | PASS |
+| Incorrect database identity | SAFE-03 | PASS |
+| Valid isolated database | SAFE-04 | PASS |
+| Cleanup after successful execution | SAFE-05 | PASS |
+| Cleanup after failed execution | SAFE-06 | PASS |
+
+### 8.5 Remaining Limitations
+
+- Business HTTP request and response verification: NONE.
+- HTTP validation of invalid observations and filters: NONE.
+- HTTP acknowledgment after successful database commit: NONE.
+- HTTP storage-failure responses: NONE.
+- Browser expiration verification: Not verified by this suite.
+- Targeted timestamp verification under lock contention: NONE.
+
+All 36 permanent regression tests passed on December 2.
+
+Evidence:
+
+- dec02-test-results.md
+- dec02-test-output.txt
+- dec02-coverage-totals.json
+
+Database-backed integration evidence does not replace
+business HTTP integration or browser verification.
