@@ -1,5 +1,45 @@
 "use strict";
 
+const responseStartedAt = new WeakMap();
+
+async function timedFetch(...args) {
+  const startedAt = performance.now();
+  const response = await fetch(...args);
+  responseStartedAt.set(response, startedAt);
+  return response;
+}
+
+async function readTimedBody(response) {
+  const body = await response.json();
+  const startedAt = responseStartedAt.get(response);
+  if (startedAt === undefined) return body;
+
+  // Conservatively deduct the full request duration. This can expire a
+  // label slightly early, but never grants extra lifetime for a slow response.
+  const elapsedSeconds = Math.max(
+    0,
+    (performance.now() - startedAt) / 1000
+  );
+
+  function adjust(occupancy) {
+    if (!occupancy) return;
+    occupancy.remaining_seconds = Math.max(
+      0,
+      occupancy.remaining_seconds - elapsedSeconds
+    );
+    if (occupancy.remaining_seconds === 0) {
+      occupancy.label = "Unknown";
+    }
+  }
+
+  if (Array.isArray(body.rooms)) {
+    body.rooms.forEach((room) => adjust(room.occupancy));
+  }
+  if (body.room) adjust(body.room.occupancy);
+  adjust(body.occupancy);
+  return body;
+}
+
 const roomsListEl = document.getElementById("rooms-list");
 const roomsEmptyEl = document.getElementById("rooms-empty");
 const roomsStatusEl = document.getElementById("rooms-status");
@@ -43,7 +83,7 @@ function clearRoomExpirations() {
 
 function expireRoomIfDue(roomIdentifier) {
   const entry = roomExpirations.get(roomIdentifier);
-  if (!entry || Date.now() < entry.deadline) {
+  if (!entry || performance.now() < entry.deadline) {
     return;
   }
 
@@ -74,7 +114,7 @@ function trackRoomExpiration(roomIdentifier, occupancy) {
 
   const delay = Math.ceil(occupancy.remaining_seconds * 1000);
   const entry = {
-    deadline: Date.now() + delay,
+    deadline: performance.now() + delay,
     timerId: null,
   };
 
@@ -83,7 +123,7 @@ function trackRoomExpiration(roomIdentifier, occupancy) {
       return;
     }
 
-    const remaining = entry.deadline - Date.now();
+    const remaining = entry.deadline - performance.now();
     if (remaining > 0) {
       entry.timerId = setTimeout(checkDeadline, remaining);
     } else {
@@ -179,7 +219,7 @@ async function loadRooms() {
   const isCurrent = () => requestVersion === roomsRequestVersion;
 
   try {
-    const response = await fetch(`/api/rooms${query}`);
+    const response = await timedFetch(`/api/rooms${query}`);
     if (!isCurrent()) return;
 
     if (!response.ok) {
@@ -190,7 +230,7 @@ async function loadRooms() {
       return;
     }
 
-    const body = await response.json();
+    const body = await readTimedBody(response);
     if (!isCurrent()) return;
 
     showStatus(roomsStatusEl, "", false);
@@ -251,7 +291,7 @@ async function openRoomDetail(roomIdentifier, triggerButton = null) {
     currentRoomIdentifier === roomIdentifier;
 
   try {
-    const response = await fetch(
+    const response = await timedFetch(
       `/api/rooms/${encodeURIComponent(roomIdentifier)}`
     );
 
@@ -265,7 +305,7 @@ async function openRoomDetail(roomIdentifier, triggerButton = null) {
       return;
     }
 
-    const body = await response.json();
+    const body = await readTimedBody(response);
     if (!isCurrent()) return;
 
     showStatus(roomsStatusEl, "", false);
@@ -317,13 +357,13 @@ async function refreshCurrentOccupancy() {
   const requestVersion = ++occupancyRequestVersion;
 
   try {
-    const response = await fetch(
+    const response = await timedFetch(
       `/api/rooms/${encodeURIComponent(roomIdentifier)}/occupancy`
     );
 
     if (!response.ok) return;
 
-    const body = await response.json();
+    const body = await readTimedBody(response);
 
     if (
       selectionVersion !== detailRequestVersion ||
@@ -374,7 +414,7 @@ async function submitReport(observation) {
   showStatus(reportStatusEl, "Submitting report...", false);
 
   try {
-    const response = await fetch(
+    const response = await timedFetch(
       `/api/rooms/${encodeURIComponent(roomIdentifier)}/reports`,
       {
         method: "POST",
@@ -391,10 +431,21 @@ async function submitReport(observation) {
       return;
     }
 
-    const body = await response.json();
+    const body = await readTimedBody(response);
+
+    // Update the submitting room's list entry even if selection changed.
+    if (body.occupancy !== null) {
+      trackRoomExpiration(roomIdentifier, body.occupancy);
+    } else {
+      const previous = roomExpirations.get(roomIdentifier);
+      if (previous) {
+        clearTimeout(previous.timerId);
+        roomExpirations.delete(roomIdentifier);
+      }
+      updateListOccupancyLabel(roomIdentifier, "Status unavailable");
+    }
 
     // Never apply this room's response to another selection.
-        // Never apply this room's response to another selection.
     if (isCurrent()) {
       if (body.occupancy !== null) {
         showStatus(reportStatusEl, "Report accepted.", false);
