@@ -9,10 +9,7 @@ from roomradar.repository import RoomRepository
 
 
 def room_ids(response):
-    return [
-        room["room_identifier"]
-        for room in response.json()["rooms"]
-    ]
+    return [room["room_identifier"] for room in response.json()["rooms"]]
 
 
 def parse_time(value):
@@ -20,9 +17,9 @@ def parse_time(value):
 
 
 def report_count(conn):
-    return conn.execute(
-        "SELECT COUNT(*) AS total FROM public.reports"
-    ).fetchone()["total"]
+    return conn.execute("SELECT COUNT(*) AS total FROM public.reports").fetchone()[
+        "total"
+    ]
 
 
 def assert_error(response, status_code, error_code):
@@ -57,9 +54,7 @@ def test_int_02_building_filter(db_client):
     )
 
     assert response.status_code == 200
-    assert room_ids(response) == [
-        "DEMO-A-101", "DEMO-A-102"
-    ]
+    assert room_ids(response) == ["DEMO-A-101", "DEMO-A-102"]
 
 
 def test_int_03_combined_filters(db_client):
@@ -91,9 +86,7 @@ def test_int_04_no_matching_rooms(db_client):
 
 
 @pytest.mark.parametrize("observation", ["Empty", "Occupied"])
-def test_int_05_valid_report_submission(
-    db_client, seeded_pg_conn, observation
-):
+def test_int_05_valid_report_submission(db_client, seeded_pg_conn, observation):
     """Oracle: FR-02, FR-11, FR-15; ADR-02."""
 
     response = db_client.post(
@@ -110,9 +103,7 @@ def test_int_05_valid_report_submission(
     assert body["accepted_report"]["acceptance_order"] == 1
     assert body["occupancy"]["label"] == f"Reported {observation}"
 
-    saved = RoomRepository(seeded_pg_conn).get_latest_report(
-        "DEMO-A-101"
-    )
+    saved = RoomRepository(seeded_pg_conn).get_latest_report("DEMO-A-101")
 
     assert saved is not None
     assert saved.observation == observation
@@ -123,9 +114,7 @@ def test_int_05_valid_report_submission(
     assert report_count(seeded_pg_conn) == 1
 
 
-def test_int_06_unknown_room_submission(
-    db_client, seeded_pg_conn
-):
+def test_int_06_unknown_room_submission(db_client, seeded_pg_conn):
     """Oracle: API contract sections 3 and 4."""
 
     response = db_client.post(
@@ -145,9 +134,7 @@ def test_int_06_unknown_room_submission(
         {},
     ],
 )
-def test_int_07_invalid_observation(
-    db_client, seeded_pg_conn, payload
-):
+def test_int_07_invalid_observation(db_client, seeded_pg_conn, payload):
     """Oracle: API contract sections 3 and 4."""
 
     response = db_client.post(
@@ -159,9 +146,7 @@ def test_int_07_invalid_observation(
     assert report_count(seeded_pg_conn) == 0
 
 
-def test_int_08_storage_failure(
-    db_client, seeded_pg_conn, monkeypatch
-):
+def test_int_08_storage_failure(db_client, seeded_pg_conn, monkeypatch):
     """Oracle: FR-15; ADR-02; API contract sections 3 and 4."""
 
     repo = RoomRepository(seeded_pg_conn)
@@ -180,9 +165,7 @@ def test_int_08_storage_failure(
             before_commit_hook=inject_failure,
         )
 
-    monkeypatch.setattr(
-        RoomRepository, "append_report", failing_append
-    )
+    monkeypatch.setattr(RoomRepository, "append_report", failing_append)
 
     response = db_client.post(
         "/api/rooms/DEMO-A-101/reports",
@@ -196,18 +179,12 @@ def test_int_08_storage_failure(
     assert report_count(seeded_pg_conn) == 1
 
 
-def test_int_09_current_occupancy(
-    db_client, seeded_pg_conn
-):
+def test_int_09_current_occupancy(db_client, seeded_pg_conn):
     """Oracle: FR-01, FR-05, FR-13; ADR-03."""
 
-    saved = RoomRepository(seeded_pg_conn).append_report(
-        "DEMO-A-101", "Occupied"
-    )
+    saved = RoomRepository(seeded_pg_conn).append_report("DEMO-A-101", "Occupied")
 
-    response = db_client.get(
-        "/api/rooms/DEMO-A-101/occupancy"
-    )
+    response = db_client.get("/api/rooms/DEMO-A-101/occupancy")
 
     assert response.status_code == 200
 
@@ -216,29 +193,22 @@ def test_int_09_current_occupancy(
 
     assert body["room_identifier"] == "DEMO-A-101"
     assert occupancy["label"] == "Reported Occupied"
-    assert parse_time(occupancy["latest_report_time"]) == (
-        saved.submission_time
-    )
+    assert parse_time(occupancy["latest_report_time"]) == (saved.submission_time)
     assert parse_time(occupancy["expires_at"]) == (
         saved.submission_time + timedelta(seconds=3600)
     )
 
     expected_remaining = (
-        parse_time(occupancy["expires_at"])
-        - parse_time(body["server_time"])
+        parse_time(occupancy["expires_at"]) - parse_time(body["server_time"])
     ).total_seconds()
 
-    assert occupancy["remaining_seconds"] == pytest.approx(
-        expected_remaining
-    )
+    assert occupancy["remaining_seconds"] == pytest.approx(expected_remaining)
 
 
 def test_int_10_missing_report(db_client):
     """Oracle: FR-01; API contract section 2."""
 
-    response = db_client.get(
-        "/api/rooms/DEMO-A-101/occupancy"
-    )
+    response = db_client.get("/api/rooms/DEMO-A-101/occupancy")
 
     assert response.status_code == 200
     assert response.json()["occupancy"] == {
@@ -287,9 +257,7 @@ def test_int_11_13_expiration_boundaries(
         submission_time_override=fixed_now,
     )
 
-    response = db_client.get(
-        "/api/rooms/DEMO-A-101/occupancy"
-    )
+    response = db_client.get("/api/rooms/DEMO-A-101/occupancy")
 
     assert response.status_code == 200
 
@@ -300,14 +268,10 @@ def test_int_11_13_expiration_boundaries(
     assert occupancy["label"] == expected_label
     assert occupancy["remaining_seconds"] == expected_remaining
     assert parse_time(occupancy["latest_report_time"]) == fixed_now
-    assert parse_time(occupancy["expires_at"]) == (
-        fixed_now + timedelta(seconds=3600)
-    )
+    assert parse_time(occupancy["expires_at"]) == (fixed_now + timedelta(seconds=3600))
 
 
-def test_int_14_anonymous_reporting(
-    db_client, seeded_pg_conn
-):
+def test_int_14_anonymous_reporting(db_client, seeded_pg_conn):
     """Oracle: FR-02; API contract sections 1 and 3."""
 
     response = db_client.post(
@@ -352,18 +316,15 @@ def test_int_15_latest_accepted_report(db_client):
     assert first.status_code == 201
     assert second.status_code == 201
 
-    assert second.json()["accepted_report"]["acceptance_order"] > (
-        first.json()["accepted_report"]["acceptance_order"]
+    assert (
+        second.json()["accepted_report"]["acceptance_order"]
+        > (first.json()["accepted_report"]["acceptance_order"])
     )
 
-    response = db_client.get(
-        "/api/rooms/DEMO-A-101/occupancy"
-    )
+    response = db_client.get("/api/rooms/DEMO-A-101/occupancy")
 
     assert response.status_code == 200
-    assert response.json()["occupancy"]["label"] == (
-        "Reported Occupied"
-    )
+    assert response.json()["occupancy"]["label"] == ("Reported Occupied")
 
 
 def test_int_16_room_details(db_client):
@@ -386,9 +347,7 @@ def test_int_16_room_details(db_client):
 def test_int_17_unknown_room_details(db_client, suffix):
     """Oracle: API contract sections 3 and 4."""
 
-    response = db_client.get(
-        f"/api/rooms/INVALID-ROOM{suffix}"
-    )
+    response = db_client.get(f"/api/rooms/INVALID-ROOM{suffix}")
 
     assert_error(response, 404, "ROOM_NOT_FOUND")
 
@@ -396,23 +355,36 @@ def test_int_17_unknown_room_details(db_client, suffix):
 @pytest.mark.parametrize(
     "minimum, expected",
     [
-        (1, [
-            "DEMO-A-101", "DEMO-A-102",
-            "DEMO-B-201", "DEMO-C-301",
-        ]),
-        (4, [
-            "DEMO-A-101", "DEMO-A-102",
-            "DEMO-B-201", "DEMO-C-301",
-        ]),
-        (5, [
-            "DEMO-A-102", "DEMO-B-201", "DEMO-C-301",
-        ]),
+        (
+            1,
+            [
+                "DEMO-A-101",
+                "DEMO-A-102",
+                "DEMO-B-201",
+                "DEMO-C-301",
+            ],
+        ),
+        (
+            4,
+            [
+                "DEMO-A-101",
+                "DEMO-A-102",
+                "DEMO-B-201",
+                "DEMO-C-301",
+            ],
+        ),
+        (
+            5,
+            [
+                "DEMO-A-102",
+                "DEMO-B-201",
+                "DEMO-C-301",
+            ],
+        ),
         (11, []),
     ],
 )
-def test_int_19_capacity_boundaries(
-    db_client, minimum, expected
-):
+def test_int_19_capacity_boundaries(db_client, minimum, expected):
     """Oracle: FR-07; API contract section 3."""
 
     response = db_client.get(
@@ -439,15 +411,18 @@ def test_int_19_invalid_capacity(db_client, minimum):
 @pytest.mark.parametrize(
     "amenity, expected",
     [
-        ("Whiteboard", [
-            "DEMO-A-101", "DEMO-A-102", "DEMO-C-301",
-        ]),
+        (
+            "Whiteboard",
+            [
+                "DEMO-A-101",
+                "DEMO-A-102",
+                "DEMO-C-301",
+            ],
+        ),
         ("Nonexistent Amenity", []),
     ],
 )
-def test_int_20_amenity_filter(
-    db_client, amenity, expected
-):
+def test_int_20_amenity_filter(db_client, amenity, expected):
     """Oracle: FR-08; API contract section 3."""
 
     response = db_client.get(
@@ -457,3 +432,37 @@ def test_int_20_amenity_filter(
 
     assert response.status_code == 200
     assert room_ids(response) == expected
+
+
+def test_committed_report_is_acknowledged_when_status_read_fails(
+    db_client, seeded_pg_conn, monkeypatch
+):
+    """A failed status refresh must not hide a confirmed report commit."""
+    original_get_latest = RoomRepository.get_latest_report
+
+    def failing_status_read(self, room_identifier):
+        raise psycopg.OperationalError("Synthetic post-commit read failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(RoomRepository, "get_latest_report", failing_status_read)
+        response = db_client.post(
+            "/api/rooms/DEMO-A-101/reports",
+            json={"observation": "Occupied"},
+        )
+
+    saved = original_get_latest(RoomRepository(seeded_pg_conn), "DEMO-A-101")
+
+    # Verify that storage succeeded independently of the HTTP response.
+    assert saved is not None
+    assert saved.observation == "Occupied"
+    assert report_count(seeded_pg_conn) == 1
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["message"] == "Report accepted"
+    assert body["occupancy"] is None
+    assert body["accepted_report"]["acceptance_order"] == saved.acceptance_order
+    assert parse_time(body["accepted_report"]["submission_time"]) == (
+        saved.submission_time
+    )
+    assert "Synthetic post-commit read failure" not in response.text
