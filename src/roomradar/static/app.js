@@ -26,6 +26,7 @@ const reportStatusEl = document.getElementById("report-status");
 let currentRoomIdentifier = null;
 let detailRequestVersion = 0;
 let occupancyRequestVersion = 0;
+let roomsRequestVersion = 0;
 let reportInFlight = false;
 let expirationTimerId = null;
 let amenityOptionsLoaded = false;
@@ -165,33 +166,47 @@ function populateAmenityOptions(rooms) {
 }
 
 async function loadRooms() {
-  showStatus(roomsStatusEl, "Loading rooms…", false);
-  roomsEmptyEl.hidden = true;
-  roomsListEl.innerHTML = "";
-
+  const requestVersion = ++roomsRequestVersion;
   const query = buildRoomsQuery();
 
-  let response;
+  closeRoomDetail();
+  showStatus(roomsStatusEl, "Loading rooms...", false);
+  roomsEmptyEl.hidden = true;
+  roomsListEl.innerHTML = "";
+  roomListOccupancyEls.clear();
+  clearRoomExpirations();
+
+  const isCurrent = () => requestVersion === roomsRequestVersion;
+
   try {
-    response = await fetch(`/api/rooms${query}`);
+    const response = await fetch(`/api/rooms${query}`);
+    if (!isCurrent()) return;
+
+    if (!response.ok) {
+      const message = await parseErrorMessage(response);
+      if (isCurrent()) {
+        showStatus(roomsStatusEl, message, true);
+      }
+      return;
+    }
+
+    const body = await response.json();
+    if (!isCurrent()) return;
+
+    showStatus(roomsStatusEl, "", false);
+    renderRoomsList(body.rooms);
+
+    if (!amenityOptionsLoaded && query === "") {
+      populateAmenityOptions(body.rooms);
+    }
   } catch (err) {
-    showStatus(roomsStatusEl, "Could not reach the server. Check your connection and try again.", true);
-    return;
-  }
-
-  if (!response.ok) {
-    showStatus(roomsStatusEl, await parseErrorMessage(response), true);
-    return;
-  }
-
-  const body = await response.json();
-  showStatus(roomsStatusEl, "", false);
-  renderRoomsList(body.rooms);
-
-  // The unfiltered catalog response is the only reliable source of every
-  // amenity value, since a filtered response may omit some.
-  if (!amenityOptionsLoaded && query === "") {
-    populateAmenityOptions(body.rooms);
+    if (isCurrent()) {
+      showStatus(
+        roomsStatusEl,
+        "Could not load rooms. Check your connection and try again.",
+        true
+      );
+    }
   }
 }
 
