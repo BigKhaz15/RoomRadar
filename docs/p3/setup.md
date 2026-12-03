@@ -74,54 +74,117 @@ Never commit .venv, real .env files or credentials.
 
 ## Create development and test databases
 
-Ensure the PostgreSQL 17 service is running:
+Ensure PostgreSQL 17 is running:
 
 ```powershell
 Get-Service -Name "*postgres*" -ErrorAction SilentlyContinue
 ```
 
-Using the local postgres account, create two separate databases:
+Open PostgreSQL as the local administrator:
 
 ```powershell
-& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -h localhost -p 5432 -c "CREATE DATABASE roomradar;"
-& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -h localhost -p 5432 -c "CREATE DATABASE roomradar_test;"
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -h localhost -d postgres
 ```
 
-Enter the password chosen during PostgreSQL installation when prompted.
+Adjust the installation path if necessary.
 
-These commands assume the standard PostgreSQL 17 installation path
-and port 5432. Adjust them if your installation differs.
+For a fresh installation, run these SQL statements:
 
-If a database already exists, inspect and reuse it only if appropriate.
-Do not drop an existing database to make setup succeed.
+```sql
+CREATE DATABASE roomradar;
+CREATE ROLE roomradar_test_user LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+CREATE DATABASE roomradar_test OWNER roomradar_test_user;
+```
 
-roomradar_test must be a disposable database dedicated to this project.
-Repository tests clear its rooms and reports tables.
+If a database or role already exists, skip its creation statement.
+Do not drop existing databases to repeat setup.
+
+Set the test account password by entering this command separately:
+
+```text
+\password roomradar_test_user
+```
+
+Enter the password twice when prompted. Wait for the PostgreSQL prompt
+to return before entering another command.
+
+### Updating an existing test database
+
+If roomradar_test was previously created under postgres, change its
+ownership:
+
+```sql
+ALTER DATABASE roomradar_test OWNER TO roomradar_test_user;
+```
+
+Connect to the test database:
+
+```text
+\connect roomradar_test
+```
+
+If the rooms and reports tables already exist, update their ownership:
+
+```sql
+ALTER TABLE public.rooms OWNER TO roomradar_test_user;
+ALTER TABLE public.reports OWNER TO roomradar_test_user;
+```
+
+These ownership changes apply only to the disposable test database.
+
+Exit PostgreSQL:
+
+```text
+\q
+```
+
+The tests require the database name roomradar_test and the role
+roomradar_test_user. They clear the test tables before and after tests.
+Never use this database for development or demonstration data.
 
 ## Configure the terminal session
 
-Run in the same PowerShell terminal used to start the app or tests:
+Run these commands in PowerShell, from the repository root.
+
+Configure the development connection using your local postgres password:
 
 ```powershell
-$dbCredential = Get-Credential -UserName postgres -Message "Enter your local PostgreSQL password"
+$dbCredential = Get-Credential -UserName postgres -Message "Enter your local PostgreSQL administrator password"
 $env:PGPASSWORD = $dbCredential.GetNetworkCredential().Password
-
 $env:DATABASE_URL = "postgresql://postgres@localhost:5432/roomradar"
-$env:TEST_DATABASE_URL = "postgresql://postgres@localhost:5432/roomradar_test"
-$env:PYTHONPATH = "src"
-
 Remove-Variable dbCredential
 ```
 
-The password is entered through a prompt rather than placed directly
-in a command or connection URL. PGPASSWORD supplies it to PostgreSQL.
+The postgres administrator connection is for local development only.
 
-These settings last only for the current terminal session.
-Repeat this step in a new terminal.
+Configure the separate test connection using the test account password:
 
-The application does not automatically load .env files.
+```powershell
+$testPassword = Read-Host "Test account password" -AsSecureString
+$testCredential = [System.Net.NetworkCredential]::new("", $testPassword)
+$encodedTestPassword = [uri]::EscapeDataString($testCredential.Password)
+$env:TEST_DATABASE_URL = "postgresql://roomradar_test_user:${encodedTestPassword}@localhost:5432/roomradar_test"
+$env:PYTHONPATH = "src"
+Remove-Variable testPassword, testCredential, encodedTestPassword
+```
 
-Never print or share passwords or credential-bearing connection strings.
+Verify the test connection without printing its credentials:
+
+```powershell
+& ".\.venv\Scripts\python.exe" -c "import os, psycopg; conn = psycopg.connect(os.environ['TEST_DATABASE_URL']); print(conn.execute('SELECT current_database(), current_user').fetchone()); conn.close()"
+```
+
+Expected output:
+
+```text
+('roomradar_test', 'roomradar_test_user')
+```
+
+These environment settings last only for the current terminal session.
+Repeat configuration when opening a new terminal. The application does
+not automatically load .env files.
+
+Never commit or share passwords or credential-bearing connection strings.
 
 ## Initialize the development catalog
 
