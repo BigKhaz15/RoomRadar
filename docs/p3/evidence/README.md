@@ -1,41 +1,31 @@
-# P3 Evidence
-
 ## Report contributions
 
-Everyone edits the complete shared Google Doc using their own Google account.
+Contribution evidence must be recorded in GitHub.
 
-When your assigned report sections are ready for review:
+- Commit actual authored document edits or supporting project artifacts
+  from your own account using your university email.
+- Record your own authored commit IDs and relevant PR numbers in the
+  contribution statement.
+- Google Docs, Word and OneDrive version histories or screenshots do not
+  count as repository contribution evidence.
+- Do not claim another member's commits as your own.
+- Another teammate must read and merge your PR.
+- All credited work must be merged into main before the deadline.
 
-1. Comment on your GitHub issue with the section numbers, what you wrote,
-   and the completion date.
-2. Capture Google Docs version history showing your name, timestamp,
-   and the relevant edits. Use additional screenshots if needed.
-3. Upload the screenshots to this folder through your own P3 branch.
-4. Include them in your pull request.
+The shared Google Doc supports collaboration. Before members commit
+report edits, the coordinator establishes and announces the complete
+report source file in docs/p3/.
 
-Name screenshots using:
-YYYY-MM-DD-name-section-description.png
+For a complete DOCX source, coordinate editing turns:
+1. Update your branch from main.
+2. Edit your assigned sections in the latest complete document.
+3. Preserve other members' content and save at the same repository path.
+4. Commit your actual changes and open a PR describing the sections changed.
+5. Have another teammate compare the document changes and merge the PR.
+6. The next editor updates from main before starting.
 
-Example:
-2026-12-02-noor-section-5-traceability.png
+Do not submit blank or section-only personal documents.
+Do not overwrite the repository source with a stale shared-document export.
 
-Capture another checkpoint after substantial revisions.
-A screenshot showing only a name and date is insufficient:
-the evidence must also identify the relevant work.
-
-Adam will compile the per-member log and screenshots into Appendix A.
-
-## Reviews
-
-Reviewers record the sections or files checked, the checks performed,
-and specific findings in the relevant issue or pull request.
-Authors record how they resolved those findings.
-
-## Code and testing evidence
-
-Code, tests, and fixes are committed by their authors.
-Test results and build transcripts must come from actual runs.
-Each result should identify the command and commit tested.
-
-The clean-clone transcript for Appendix B must be produced by a teammate
-who did not write the setup instructions, on another machine.
+Screenshots may support actual application test results, but they do
+not replace authored commits or recorded PR reviews.
