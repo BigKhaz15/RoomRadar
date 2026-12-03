@@ -80,7 +80,7 @@ class RoomRepository:
         )
 
     def get_latest_report(self, room_identifier: str) -> Optional[ReportRecord]:
-        """Return latest accepted report for a room, breaking equal timestamps by acceptance_order."""
+        """Return the latest accepted report based on acceptance_order."""
         sql = """
         SELECT room_identifier, observation, submission_time, acceptance_order
         FROM reports

@@ -1,0 +1,58 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- [PROJECT_ROOT]\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: [PROJECT_ROOT]
+plugins: anyio-4.16.0, cov-7.1.0
+collecting ... collected 23 items
+
+tests/test_api.py::test_api_001_health_endpoint PASSED                   [  4%]
+tests/test_api.py::test_api_002_homepage PASSED                          [  8%]
+tests/test_api.py::test_api_003_openapi_schema PASSED                    [ 13%]
+tests/test_api.py::test_api_004_database_environment_safety PASSED       [ 17%]
+tests/test_catalog.py::FindRoomsTests::test_c01_no_filters_returns_every_room PASSED [ 21%]
+tests/test_catalog.py::FindRoomsTests::test_c02_results_ordered_by_room_identifier PASSED [ 26%]
+tests/test_catalog.py::FindRoomsTests::test_c03_building_returns_all_and_only_that_building PASSED [ 30%]
+tests/test_catalog.py::FindRoomsTests::test_c04_minimum_capacity_includes_boundary_and_above PASSED [ 34%]
+tests/test_catalog.py::FindRoomsTests::test_c05_amenity_excludes_rooms_without_it PASSED [ 39%]
+tests/test_catalog.py::FindRoomsTests::test_c06_combined_filters_use_and 
+tests/test_catalog.py::FindRoomsTests::test_c06_combined_filters_use_and PASSED [ 43%]
+tests/test_catalog.py::FindRoomsTests::test_c07_no_matches_returns_empty_list 
+tests/test_catalog.py::FindRoomsTests::test_c07_no_matches_returns_empty_list PASSED [ 47%]
+tests/test_catalog.py::FindRoomTests::test_c08_known_room_returns_its_record PASSED [ 52%]
+tests/test_catalog.py::FindRoomTests::test_c09_unknown_room_returns_none PASSED [ 56%]
+tests/test_error_handlers.py::ErrorHandlerTests::test_application_errors_use_safe_contract 
+tests/test_error_handlers.py::ErrorHandlerTests::test_application_errors_use_safe_contract PASSED [ 60%]
+tests/test_error_handlers.py::ErrorHandlerTests::test_extra_identity_field_is_rejected_without_echo PASSED [ 65%]
+tests/test_error_handlers.py::ErrorHandlerTests::test_invalid_observation_is_rejected PASSED [ 69%]
+tests/test_error_handlers.py::ErrorHandlerTests::test_valid_observation_is_accepted PASSED [ 73%]
+tests/test_status.py::DeriveStatusTests::test_active_report_shows_observation_label 
+tests/test_status.py::DeriveStatusTests::test_active_report_shows_observation_label PASSED [ 78%]
+tests/test_status.py::DeriveStatusTests::test_expired_report_is_unknown_and_keeps_timestamps 
+tests/test_status.py::DeriveStatusTests::test_expired_report_is_unknown_and_keeps_timestamps PASSED [ 82%]
+tests/test_status.py::DeriveStatusTests::test_fresh_report_has_full_lifetime PASSED [ 86%]
+tests/test_status.py::DeriveStatusTests::test_missing_report_is_unknown PASSED [ 91%]
+tests/test_status.py::DeriveStatusTests::test_one_second_before_expiry_is_still_active PASSED [ 95%]
+tests/test_status.py::DeriveStatusTests::test_remaining_seconds_are_not_rounded PASSED [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  [PROJECT_ROOT]\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                              Stmts   Miss Branch BrPart  Cover   Missing
+-----------------------------------------------------------------------------
+src\roomradar\__init__.py             0      0      0      0   100%
+src\roomradar\catalog.py             28      4      8      1    86%   23-27
+src\roomradar\config.py               6      6      2      0     0%   1-13
+src\roomradar\error_handlers.py      22      0      0      0   100%
+src\roomradar\errors.py               3      0      0      0   100%
+src\roomradar\main.py                15      0      0      0   100%
+src\roomradar\schemas.py             54      0      0      0   100%
+src\roomradar\status.py              11      0      4      0   100%
+-----------------------------------------------------------------------------
+TOTAL                               139     10     14      1    92%
+============== 23 passed, 1 warning, 16 subtests passed in 0.35s ==============

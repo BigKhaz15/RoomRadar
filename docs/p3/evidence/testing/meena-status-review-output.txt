@@ -1,0 +1,17 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- [WORKSPACE]\RoomRadar\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: [WORKSPACE]\RoomRadar-meena-review
+plugins: anyio-4.16.0, cov-7.1.0
+collecting ... collected 6 items
+
+tests/test_status.py::DeriveStatusTests::test_active_report_shows_observation_label 
+tests/test_status.py::DeriveStatusTests::test_active_report_shows_observation_label PASSED [ 16%]
+tests/test_status.py::DeriveStatusTests::test_expired_report_is_unknown_and_keeps_timestamps 
+tests/test_status.py::DeriveStatusTests::test_expired_report_is_unknown_and_keeps_timestamps PASSED [ 33%]
+tests/test_status.py::DeriveStatusTests::test_fresh_report_has_full_lifetime PASSED [ 50%]
+tests/test_status.py::DeriveStatusTests::test_missing_report_is_unknown PASSED [ 66%]
+tests/test_status.py::DeriveStatusTests::test_one_second_before_expiry_is_still_active PASSED [ 83%]
+tests/test_status.py::DeriveStatusTests::test_remaining_seconds_are_not_rounded PASSED [100%]
+
+==================== 6 passed, 4 subtests passed in 0.13s =====================
