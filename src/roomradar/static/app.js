@@ -24,6 +24,10 @@ const reportOccupiedButton = document.getElementById("report-occupied-btn");
 const reportStatusEl = document.getElementById("report-status");
 
 let currentRoomIdentifier = null;
+let detailRequestVersion = 0;
+let occupancyRequestVersion = 0;
+let roomsRequestVersion = 0;
+let reportInFlight = false;
 let expirationTimerId = null;
 let amenityOptionsLoaded = false;
 let lastFocusedRoomButton = null;
@@ -162,33 +166,47 @@ function populateAmenityOptions(rooms) {
 }
 
 async function loadRooms() {
-  showStatus(roomsStatusEl, "Loading rooms…", false);
-  roomsEmptyEl.hidden = true;
-  roomsListEl.innerHTML = "";
-
+  const requestVersion = ++roomsRequestVersion;
   const query = buildRoomsQuery();
 
-  let response;
+  closeRoomDetail();
+  showStatus(roomsStatusEl, "Loading rooms...", false);
+  roomsEmptyEl.hidden = true;
+  roomsListEl.innerHTML = "";
+  roomListOccupancyEls.clear();
+  clearRoomExpirations();
+
+  const isCurrent = () => requestVersion === roomsRequestVersion;
+
   try {
-    response = await fetch(`/api/rooms${query}`);
+    const response = await fetch(`/api/rooms${query}`);
+    if (!isCurrent()) return;
+
+    if (!response.ok) {
+      const message = await parseErrorMessage(response);
+      if (isCurrent()) {
+        showStatus(roomsStatusEl, message, true);
+      }
+      return;
+    }
+
+    const body = await response.json();
+    if (!isCurrent()) return;
+
+    showStatus(roomsStatusEl, "", false);
+    renderRoomsList(body.rooms);
+
+    if (!amenityOptionsLoaded && query === "") {
+      populateAmenityOptions(body.rooms);
+    }
   } catch (err) {
-    showStatus(roomsStatusEl, "Could not reach the server. Check your connection and try again.", true);
-    return;
-  }
-
-  if (!response.ok) {
-    showStatus(roomsStatusEl, await parseErrorMessage(response), true);
-    return;
-  }
-
-  const body = await response.json();
-  showStatus(roomsStatusEl, "", false);
-  renderRoomsList(body.rooms);
-
-  // The unfiltered catalog response is the only reliable source of every
-  // amenity value, since a filtered response may omit some.
-  if (!amenityOptionsLoaded && query === "") {
-    populateAmenityOptions(body.rooms);
+    if (isCurrent()) {
+      showStatus(
+        roomsStatusEl,
+        "Could not load rooms. Check your connection and try again.",
+        true
+      );
+    }
   }
 }
 
@@ -218,27 +236,50 @@ function renderRoomsList(rooms) {
 }
 
 async function openRoomDetail(roomIdentifier, triggerButton = null) {
+  const requestVersion = ++detailRequestVersion;
   currentRoomIdentifier = roomIdentifier;
   lastFocusedRoomButton = triggerButton;
+
+  // Hide the previous room while the selected room loads.
+  detailSection.hidden = true;
   clearExpirationTimer();
   showStatus(reportStatusEl, "", false);
+  showStatus(roomsStatusEl, "Loading room...", false);
 
-  let response;
+  const isCurrent = () =>
+    requestVersion === detailRequestVersion &&
+    currentRoomIdentifier === roomIdentifier;
+
   try {
-    response = await fetch(`/api/rooms/${encodeURIComponent(roomIdentifier)}`);
+    const response = await fetch(
+      `/api/rooms/${encodeURIComponent(roomIdentifier)}`
+    );
+
+    if (!isCurrent()) return;
+
+    if (!response.ok) {
+      const message = await parseErrorMessage(response);
+      if (isCurrent()) {
+        showStatus(roomsStatusEl, message, true);
+      }
+      return;
+    }
+
+    const body = await response.json();
+    if (!isCurrent()) return;
+
+    showStatus(roomsStatusEl, "", false);
+    renderRoomDetail(body.room);
+    detailCloseButton.focus();
   } catch (err) {
-    showStatus(roomsStatusEl, "Could not reach the server. Check your connection and try again.", true);
-    return;
+    if (isCurrent()) {
+      showStatus(
+        roomsStatusEl,
+        "Could not load the room. Check your connection and try again.",
+        true
+      );
+    }
   }
-
-  if (!response.ok) {
-    showStatus(roomsStatusEl, await parseErrorMessage(response), true);
-    return;
-  }
-
-  const body = await response.json();
-  renderRoomDetail(body.room);
-  detailCloseButton.focus();
 }
 
 function renderRoomDetail(room) {
@@ -267,26 +308,41 @@ function renderOccupancy(occupancy, roomIdentifier = currentRoomIdentifier) {
 }
 
 async function refreshCurrentOccupancy() {
-  if (!currentRoomIdentifier || detailSection.hidden) {
+  if (!currentRoomIdentifier || detailSection.hidden || reportInFlight) {
     return;
   }
 
-  let response;
+  const roomIdentifier = currentRoomIdentifier;
+  const selectionVersion = detailRequestVersion;
+  const requestVersion = ++occupancyRequestVersion;
+
   try {
-    response = await fetch(`/api/rooms/${encodeURIComponent(currentRoomIdentifier)}/occupancy`);
+    const response = await fetch(
+      `/api/rooms/${encodeURIComponent(roomIdentifier)}/occupancy`
+    );
+
+    if (!response.ok) return;
+
+    const body = await response.json();
+
+    if (
+      selectionVersion !== detailRequestVersion ||
+      requestVersion !== occupancyRequestVersion ||
+      currentRoomIdentifier !== roomIdentifier ||
+      detailSection.hidden ||
+      reportInFlight
+    ) {
+      return;
+    }
+
+    renderOccupancy(body.occupancy, roomIdentifier);
   } catch (err) {
-    return;
+    // Keep the existing display and its local expiration tracking.
   }
-
-  if (!response.ok) {
-    return;
-  }
-
-  const body = await response.json();
-  renderOccupancy(body.occupancy);
 }
 
 function closeRoomDetail() {
+  detailRequestVersion++;
   clearExpirationTimer();
   currentRoomIdentifier = null;
   detailSection.hidden = true;
@@ -299,43 +355,68 @@ function closeRoomDetail() {
 }
 
 async function submitReport(observation) {
-  if (!currentRoomIdentifier) {
+  if (!currentRoomIdentifier || detailSection.hidden || reportInFlight) {
     return;
   }
 
+  const roomIdentifier = currentRoomIdentifier;
+  const selectionVersion = detailRequestVersion;
+
+  const isCurrent = () =>
+    selectionVersion === detailRequestVersion &&
+    currentRoomIdentifier === roomIdentifier &&
+    !detailSection.hidden;
+
+  reportInFlight = true;
+  occupancyRequestVersion++;
   reportEmptyButton.disabled = true;
   reportOccupiedButton.disabled = true;
-  showStatus(reportStatusEl, "Submitting report…", false);
+  showStatus(reportStatusEl, "Submitting report...", false);
 
-  let response;
   try {
-    response = await fetch(`/api/rooms/${encodeURIComponent(currentRoomIdentifier)}/reports`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ observation }),
-    });
-  } catch (err) {
-    showStatus(
-      reportStatusEl,
-      "Could not confirm whether the report was received. Reload the room status before trying again.",
-      true
+    const response = await fetch(
+      `/api/rooms/${encodeURIComponent(roomIdentifier)}/reports`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ observation }),
+      }
     );
+
+    if (!response.ok) {
+      const message = await parseErrorMessage(response);
+      if (isCurrent()) {
+        showStatus(reportStatusEl, message, true);
+      }
+      return;
+    }
+
+    const body = await response.json();
+
+    // Never apply this room's response to another selection.
+    if (isCurrent()) {
+      showStatus(reportStatusEl, "Report accepted.", false);
+      renderOccupancy(body.occupancy, roomIdentifier);
+    }
+  } catch (err) {
+    if (isCurrent()) {
+      showStatus(
+        reportStatusEl,
+        "Could not confirm whether the report was received. Reload the room status before trying again.",
+        true
+      );
+    }
+  } finally {
+    reportInFlight = false;
     reportEmptyButton.disabled = false;
     reportOccupiedButton.disabled = false;
-    return;
+
+    // If the user changed rooms during submission, refresh their
+    // current selection instead of applying the old room's response.
+    if (!isCurrent()) {
+      refreshCurrentOccupancy();
+    }
   }
-
-  reportEmptyButton.disabled = false;
-  reportOccupiedButton.disabled = false;
-
-  if (!response.ok) {
-    showStatus(reportStatusEl, await parseErrorMessage(response), true);
-    return;
-  }
-
-  const body = await response.json();
-  showStatus(reportStatusEl, "Report accepted.", false);
-  renderOccupancy(body.occupancy);
 }
 
 filterForm.addEventListener("submit", (event) => {
@@ -362,8 +443,9 @@ document.addEventListener("visibilitychange", () => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !detailSection.hidden) {
+  if (event.key === "Escape" && currentRoomIdentifier !== null) {
     closeRoomDetail();
+    showStatus(roomsStatusEl, "", false);
   }
 });
 
