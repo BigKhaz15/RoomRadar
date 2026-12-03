@@ -394,9 +394,29 @@ async function submitReport(observation) {
     const body = await response.json();
 
     // Never apply this room's response to another selection.
+        // Never apply this room's response to another selection.
     if (isCurrent()) {
-      showStatus(reportStatusEl, "Report accepted.", false);
-      renderOccupancy(body.occupancy, roomIdentifier);
+      if (body.occupancy !== null) {
+        showStatus(reportStatusEl, "Report accepted.", false);
+        renderOccupancy(body.occupancy, roomIdentifier);
+      } else {
+        showStatus(
+          reportStatusEl,
+          "Report accepted. Current occupancy could not be refreshed. Reopen the room to check its status; do not resubmit.",
+          false
+        );
+
+        const previous = roomExpirations.get(roomIdentifier);
+        if (previous) {
+          clearTimeout(previous.timerId);
+          roomExpirations.delete(roomIdentifier);
+        }
+
+        detailOccupancyLabelEl.textContent = "Status unavailable";
+        detailOccupancyTimingEl.textContent =
+          "Your report was saved. Reopen the room to refresh its status.";
+        updateListOccupancyLabel(roomIdentifier, "Status unavailable");
+      }
     }
   } catch (err) {
     if (isCurrent()) {

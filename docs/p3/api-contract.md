@@ -148,16 +148,26 @@ The server assigns submission time and acceptance order.
   },
   "server_time": "2026-11-23T18:40:00Z"
 }
+
 ```
 
 remaining_seconds reflects actual response-time age and may be less than 3600.
 accepted_report identifies the report accepted by this request.
-occupancy reflects the latest accepted report retrieved for the response;
-another concurrent submission may already be newer.
+When available, occupancy reflects the latest accepted report retrieved
+for the response; another concurrent submission may already be newer.
+
+If the report commits successfully but the subsequent occupancy lookup
+fails, the endpoint still returns HTTP 201 with the accepted report and
+`occupancy: null`. This confirms storage without claiming a current
+occupancy value. The browser confirms acceptance, displays “Status
+unavailable,” and asks the user to reopen the room to refresh its status
+rather than resubmit. This display is a retrieval-error indicator, not
+an additional occupancy observation or stored domain status.
 
 A missing catalog room returns 404.
-A known storage failure returns 503 without a success acknowledgment.
-A failed transaction does not replace a previously accepted report.
+A storage failure before confirmed commit returns 503 without a success
+acknowledgment. A failed transaction does not replace a previously
+accepted report.
 
 ## 4. Error format
 

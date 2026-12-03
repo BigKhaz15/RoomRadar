@@ -1,4 +1,5 @@
 """HTTP endpoints for room discovery and reported occupancy."""
+
 from roomradar.reporting import submit_report
 from roomradar.schemas import (
     AcceptedReport,
@@ -113,6 +114,8 @@ def get_occupancy(
         occupancy=derive_status(report, now),
         server_time=now,
     )
+
+
 @router.post(
     "/rooms/{room_identifier}/reports",
     response_model=ReportAcceptedResponse,
@@ -129,7 +132,16 @@ def create_report(
         repository=repository,
     )
 
-    latest = repository.get_latest_report(room_identifier)
+    # Acceptance is already committed. A separate status-read failure
+    # must not turn that confirmed success into a submission error.
+    try:
+        latest = repository.get_latest_report(room_identifier)
+    except psycopg.Error:
+        latest = None
+        status_available = False
+    else:
+        status_available = True
+
     now = datetime.now(timezone.utc)
 
     return ReportAcceptedResponse(
@@ -139,6 +151,6 @@ def create_report(
             submission_time=accepted.submission_time,
             acceptance_order=accepted.acceptance_order,
         ),
-        occupancy=derive_status(latest, now),
+        occupancy=(derive_status(latest, now) if status_available else None),
         server_time=now,
     )

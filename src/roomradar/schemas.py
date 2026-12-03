@@ -82,7 +82,7 @@ class ReportAcceptedResponse(SharedModel):
     message: Literal["Report accepted"] = "Report accepted"
     room_identifier: str
     accepted_report: AcceptedReport
-    occupancy: OccupancyState
+    occupancy: OccupancyState | None
     server_time: UtcTimestamp
 
 
