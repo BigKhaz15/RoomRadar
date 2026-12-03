@@ -1,21 +1,30 @@
 # RoomRadar Development Setup
 
-## Current implementation
+## Implementation and branches
 
-The starter serves a browser page and an API health endpoint.
-Room browsing, reporting and PostgreSQL integration are not implemented yet.
+The backend on p3/adam provides database-backed room browsing,
+filtering, occupancy lookup and anonymous report submission.
+
+The integration/ui-check branch combines that backend with Tien's
+browser interface for integration testing. It is not the final release.
+
+These branch instructions apply while the associated PRs are under
+review. After integration into main, use main as the shared baseline.
 
 ## Prerequisites
 
 - Git
 - Standard Python 3.12
+- PostgreSQL 17, including command-line tools
 - An editor such as VS Code
 - A modern browser
 
-The Windows environment used during initial setup was Python 3.12.6.
-Use the Python launcher explicitly to avoid selecting MSYS2 Python.
+Windows instructions were exercised during development.
+Independent clean-clone verification remains assigned to Jeimy.
 
-## Clone and select your branch
+## Clone the complete repository
+
+Use a local folder outside OneDrive or other synchronized folders.
 
 ```powershell
 git clone https://github.com/BigKhaz15/RoomRadar.git
@@ -23,49 +32,124 @@ cd RoomRadar
 git fetch origin
 ```
 
-Switch to your assigned P3 branch. For example:
+For backend development and API testing:
 
 ```powershell
-git switch p3/tien
+git switch p3/adam
 ```
 
-If it does not exist locally or remotely, create it from updated main:
+For the combined browser/backend checkpoint:
 
 ```powershell
-git switch main
-git pull origin main
-git switch -c p3/tien
-git push -u origin p3/tien
+git switch integration/ui-check
 ```
 
-Replace p3/tien with your assigned branch.
+For your own contributions, work on your assigned branch.
+Do not push changes to another member's branch without coordination.
 
-The starter is initially on p3/adam. Teammates should follow the run steps
-after the foundation is merged into main and incorporated into their branches.
+Before switching branches, run git status and preserve any
+uncommitted work. Do not discard changes merely to switch branches.
 
-## Create the environment — Windows PowerShell
+## Create the Python environment
 
-Run these commands from the repository root:
+Run from the repository root:
 
 ```powershell
 py -3.12 -m venv .venv
-& ".\.venv\Scripts\python.exe" -m pip install -r requirements.txt
+& ".\.venv\Scripts\python.exe" -m pip install -r requirements-dev.txt
 ```
 
-Activation is not required because the commands use the environment directly.
+Activation is optional because commands use the environment directly.
+Create a separate environment on each computer.
 
-Never commit .venv or credentials.
+The backend requires psycopg[binary], declared in requirements.txt.
+If pytest is not yet included in your branch's requirements-dev.txt,
+install it locally:
 
-## Run — Windows PowerShell
+```powershell
+& ".\.venv\Scripts\python.exe" -m pip install pytest
+```
+
+Never commit .venv, real .env files or credentials.
+
+## Create development and test databases
+
+Ensure the PostgreSQL 17 service is running:
+
+```powershell
+Get-Service -Name "*postgres*" -ErrorAction SilentlyContinue
+```
+
+Using the local postgres account, create two separate databases:
+
+```powershell
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -h localhost -p 5432 -c "CREATE DATABASE roomradar;"
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -h localhost -p 5432 -c "CREATE DATABASE roomradar_test;"
+```
+
+Enter the password chosen during PostgreSQL installation when prompted.
+
+These commands assume the standard PostgreSQL 17 installation path
+and port 5432. Adjust them if your installation differs.
+
+If a database already exists, inspect and reuse it only if appropriate.
+Do not drop an existing database to make setup succeed.
+
+roomradar_test must be a disposable database dedicated to this project.
+Repository tests clear its rooms and reports tables.
+
+## Configure the terminal session
+
+Run in the same PowerShell terminal used to start the app or tests:
+
+```powershell
+$dbCredential = Get-Credential -UserName postgres -Message "Enter your local PostgreSQL password"
+$env:PGPASSWORD = $dbCredential.GetNetworkCredential().Password
+
+$env:DATABASE_URL = "postgresql://postgres@localhost:5432/roomradar"
+$env:TEST_DATABASE_URL = "postgresql://postgres@localhost:5432/roomradar_test"
+$env:PYTHONPATH = "src"
+
+Remove-Variable dbCredential
+```
+
+The password is entered through a prompt rather than placed directly
+in a command or connection URL. PGPASSWORD supplies it to PostgreSQL.
+
+These settings last only for the current terminal session.
+Repeat this step in a new terminal.
+
+The application does not automatically load .env files.
+
+Never print or share passwords or credential-bearing connection strings.
+
+## Initialize the development catalog
+
+```powershell
+& ".\.venv\Scripts\python.exe" -m roomradar.database init-and-seed
+```
+
+A fresh database should report four inserted rooms.
+Repeating the command should insert zero new rooms.
+
+The catalog is synthetic demonstration data, not verified campus data.
+
+## Run the application
 
 ```powershell
 & ".\.venv\Scripts\python.exe" -m uvicorn roomradar.main:app --app-dir src --reload
 ```
 
 Open:
+
 - Browser page: http://127.0.0.1:8000/
-- API health: http://127.0.0.1:8000/health
+- Health: http://127.0.0.1:8000/health
 - API documentation: http://127.0.0.1:8000/docs
+- Room catalog: http://127.0.0.1:8000/api/rooms
+
+The full browser interface requires a branch containing Tien's UI,
+such as integration/ui-check. The backend-only branch may still show
+the starter page at /.
 
 Expected health response:
 
@@ -73,70 +157,113 @@ Expected health response:
 {"status":"ok"}
 ```
 
-The health response confirms the API is running. It does not check database readiness.
+Health confirms that the API responds; it does not prove database readiness.
+
+A successful /api/rooms response should contain the seeded catalog.
 
 Stop the server with Ctrl+C.
 
-## macOS/Linux equivalent
+## Available business endpoints
 
-These commands have not yet been independently verified:
+- GET /api/rooms
+- GET /api/rooms/{room_identifier}
+- GET /api/rooms/{room_identifier}/occupancy
+- POST /api/rooms/{room_identifier}/reports
 
-```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m uvicorn roomradar.main:app --app-dir src --reload
+Example report body:
+
+```json
+{"observation":"Occupied"}
 ```
 
-## Update your branch after shared work is merged
+Submit reports through the API documentation or the integrated UI.
+Successful submissions return HTTP 201 after database commit.
 
-Commit your current work before updating. Then:
+Building and amenity filters use exact catalog values.
+For example, use Demo Building A, not DEMO-A-101.
+
+See api-contract.md for response fields and behavior.
+
+## Run automated tests
+
+Stop the server if using the same terminal, then run:
+
+```powershell
+& ".\.venv\Scripts\python.exe" -m pytest tests/ -v
+```
+
+Database tests require TEST_DATABASE_URL and clear tables in that database.
+Never point it at development, demonstration or other valuable data.
+
+Do not bypass database safety checks. Different URL strings do not
+necessarily identify different databases; confirm the actual database
+names and server before running destructive fixtures.
+
+If TEST_DATABASE_URL is absent, repository tests may be skipped.
+A run with skipped database tests does not verify PostgreSQL behavior.
+
+Test counts vary as teammates add tests. Record the actual commit,
+command, environment, passed/failed/skipped counts and output.
+
+A TestClient/httpx deprecation warning has been observed.
+Record warnings separately from failures; do not change dependencies
+solely to hide a warning.
+
+Malak maintains broader HTTP integration tests and quality evidence.
+Passing the existing suite does not establish every browser or failure case.
+
+## Git identity and reviews
+
+Use your own GitHub account and university email for new commits.
+
+Check locally:
+
+```powershell
+git config user.name
+git config user.email
+```
+
+Add and verify your university email in your GitHub account.
+
+Commit meaningful changes and open a PR linked to your assignment issue.
+Another teammate must read and merge your PR. Do not merge your own PR.
+
+Only work merged into main before the deadline counts for submission.
+Record your own authored commit IDs and relevant PR numbers.
+
+## Receive merged changes
+
+With your current work committed:
 
 ```powershell
 git fetch origin
 git merge origin/main
+& ".\.venv\Scripts\python.exe" -m pip install -r requirements-dev.txt
 ```
 
-If Git reports conflicts you do not understand, ask for help.
-Do not blindly accept one version or discard changes.
+If conflicts occur, inspect them or ask for help.
+Do not blindly accept one version or discard teammates' work.
 
-## Testing and database setup
+## Troubleshooting
 
-Automated test commands and PostgreSQL configuration will be added when
-those components are implemented. No database is required for this starter.
+- Connection refused: check the PostgreSQL service, host and port.
+- Authentication failure: repeat the password/configuration step.
+- Missing DATABASE_URL: configure the current terminal.
+- Missing psycopg or another dependency: install requirements-dev.txt
+  using the project's .venv Python.
+- Empty catalog: initialize and seed the development database.
+- Missing business endpoints: check your branch and whether API changes
+  are included.
+- Missing full UI: use a branch containing Tien's interface.
+- Port 8000 already in use: stop the previous application process.
+
+Do not include credentials in screenshots, issues or test logs.
 
 ## Independent verification
 
-The final clean-clone check is assigned to Jeimy.
-Her actual commands, environment, results and any failures will be recorded
-under docs/p3/evidence/clean-clone/ and included in Appendix B.
+Jeimy performs the final clean-clone check on a separate machine.
+Record actual commands, prerequisite versions, commit, results and failures
+under docs/p3/evidence/clean-clone/ for Appendix B.
 
-## Database configuration agreement
-
-The application will use PostgreSQL.
-
-- DATABASE_URL identifies the development database.
-- TEST_DATABASE_URL identifies a separate test database.
-- Tests must never reset or clear the development database.
-- Connection handling, schema initialization and seed commands are owned by Roshan.
-- Shared database fixtures and safety checks are coordinated with Malak.
-
-.env.example documents the variable names. The application does not yet
-automatically load .env files.
-
-For Windows PowerShell, set configuration in the same terminal used to
-start the server:
-
-```powershell
-$env:DATABASE_URL = "postgresql://roomradar:YOUR_LOCAL_PASSWORD@localhost:5432/roomradar"
-```
-
-Replace the example with your actual local connection details.
-Do not paste real credentials into issues, screenshots or committed files.
-
-The variable lasts for that terminal session.
-Passwords containing URL-reserved characters require URL encoding.
-
-The starter browser page and /health do not require a database.
-Database-dependent features will require a running PostgreSQL instance.
-PostgreSQL installation, initialization and test commands are still pending
-Roshan's implementation and review.
+macOS/Linux setup still requires platform-specific instructions and
+independent verification.
