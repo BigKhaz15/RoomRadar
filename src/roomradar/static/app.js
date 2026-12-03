@@ -28,6 +28,68 @@ let expirationTimerId = null;
 let amenityOptionsLoaded = false;
 let lastFocusedRoomButton = null;
 const roomListOccupancyEls = new Map();
+const roomExpirations = new Map();
+
+function clearRoomExpirations() {
+  for (const entry of roomExpirations.values()) {
+    clearTimeout(entry.timerId);
+  }
+  roomExpirations.clear();
+}
+
+function expireRoomIfDue(roomIdentifier) {
+  const entry = roomExpirations.get(roomIdentifier);
+  if (!entry || Date.now() < entry.deadline) {
+    return;
+  }
+
+  clearTimeout(entry.timerId);
+  roomExpirations.delete(roomIdentifier);
+  updateListOccupancyLabel(roomIdentifier, "Unknown");
+
+  if (
+    currentRoomIdentifier === roomIdentifier &&
+    !detailSection.hidden
+  ) {
+    detailOccupancyLabelEl.textContent = "Unknown";
+  }
+}
+
+function trackRoomExpiration(roomIdentifier, occupancy) {
+  const previous = roomExpirations.get(roomIdentifier);
+  if (previous) {
+    clearTimeout(previous.timerId);
+    roomExpirations.delete(roomIdentifier);
+  }
+
+  updateListOccupancyLabel(roomIdentifier, occupancy.label);
+
+  if (occupancy.remaining_seconds <= 0) {
+    return;
+  }
+
+  const delay = Math.ceil(occupancy.remaining_seconds * 1000);
+  const entry = {
+    deadline: Date.now() + delay,
+    timerId: null,
+  };
+
+  function checkDeadline() {
+    if (roomExpirations.get(roomIdentifier) !== entry) {
+      return;
+    }
+
+    const remaining = entry.deadline - Date.now();
+    if (remaining > 0) {
+      entry.timerId = setTimeout(checkDeadline, remaining);
+    } else {
+      expireRoomIfDue(roomIdentifier);
+    }
+  }
+
+  roomExpirations.set(roomIdentifier, entry);
+  entry.timerId = setTimeout(checkDeadline, delay);
+}
 
 function updateListOccupancyLabel(roomIdentifier, label) {
   const element = roomListOccupancyEls.get(roomIdentifier);
@@ -131,6 +193,7 @@ async function loadRooms() {
 }
 
 function renderRoomsList(rooms) {
+  clearRoomExpirations();
   roomsListEl.innerHTML = "";
   roomListOccupancyEls.clear();
 
@@ -150,6 +213,7 @@ function renderRoomsList(rooms) {
     button.addEventListener("click", () => openRoomDetail(room.room_identifier, button));
     roomsListEl.appendChild(fragment);
     roomListOccupancyEls.set(room.room_identifier, occupancyEl);
+    trackRoomExpiration(room.room_identifier, room.occupancy);
   }
 }
 
@@ -199,12 +263,7 @@ function renderOccupancy(occupancy, roomIdentifier = currentRoomIdentifier) {
     detailOccupancyTimingEl.textContent = "No report yet.";
   }
 
-  if (occupancy.remaining_seconds > 0) {
-    expirationTimerId = setTimeout(() => {
-      detailOccupancyLabelEl.textContent = "Unknown";
-      updateListOccupancyLabel(roomIdentifier, "Unknown");
-    }, occupancy.remaining_seconds * 1000);
-  }
+  trackRoomExpiration(roomIdentifier, occupancy);
 }
 
 async function refreshCurrentOccupancy() {
@@ -295,6 +354,9 @@ reportOccupiedButton.addEventListener("click", () => submitReport("Occupied"));
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
+    for (const roomIdentifier of roomExpirations.keys()) {
+      expireRoomIfDue(roomIdentifier);
+    }
     refreshCurrentOccupancy();
   }
 });
