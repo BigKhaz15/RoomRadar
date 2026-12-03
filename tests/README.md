@@ -67,7 +67,7 @@ and avoid introducing an unverified dependency migration
 during final integration.
 
 The warning remains visible in the testing evidence.
-All 36 tests passed on December 2, 2026, despite the warning.
+All 68 automated tests and 16 subtests passed on December 2, 2026, despite the warning.
 
 Migration to the recommended TestClient dependency should
 be coordinated with the team and followed by a complete
@@ -87,9 +87,20 @@ python -m pytest tests/ -v
 
 ### Run API Tests Only
 
+Foundation API tests:
+
 ```powershell
 python -m pytest tests/test_api.py -v
 ```
+
+Business HTTP integration tests:
+
+```powershell
+python -m pytest tests/test_api_integration.py -v --tb=short
+```
+
+The business HTTP integration tests exercise the actual
+FastAPI endpoints against isolated PostgreSQL storage.
 
 ### Measure Statement and Branch Coverage
 
@@ -161,8 +172,12 @@ tests/conftest.py:
 - test_database_url: Validates the database configuration.
 - pg_conn: Initializes and resets the isolated database.
 - seeded_pg_conn: Provides the seeded synthetic catalog.
+- db_client: Provides a FastAPI TestClient backed by the
+  validated isolated PostgreSQL test database.
 
-Repository tests reuse these fixtures.
+Repository and business HTTP integration tests reuse these shared fixtures.
+
+The db_client fixture temporarily sets DATABASE_URL to the validated TEST_DATABASE_URL. The monkeypatch fixture automatically restores the environment afterward.
 
 Safety checks reject identical development and test
 URLs, matching detected database identities, incorrect
@@ -193,23 +208,59 @@ python -m pytest tests/ -v --cov=roomradar --cov-branch --cov-report=term-missin
 
 ### Latest Verified Results
 
-December 2, 2026:
+December 2, 2026
 
-- 36 tests passed
-- 0 failures
-- 16 subtests passed
-- Statement coverage: 78.49%
-- Branch coverage: 65.79%
-- Combined coverage: 76.90%
+Tested commit: `f5b9726876b72e15826e132102d99567fb555093`
 
-Business HTTP endpoints were unavailable during this
-execution. The passing tests do not establish complete
-HTTP or browser integration.
+| Measurement | Result |
+|---|---:|
+| Automated tests collected | 68 |
+| Automated tests passed | 68 |
+| Business HTTP integration tests passed | 30/30 |
+| Failed tests | 0 |
+| Skipped tests | 0 |
+| Subtests passed | 16 |
+| Warnings | 1 |
+| Statement coverage | 82.70% (282/341) |
+| Branch coverage | 70.83% (34/48) |
+| Combined coverage | 81.23% |
+| Execution time | 20.10 seconds |
+| Exit code | 0 |
+
+All four business HTTP endpoints were exercised using
+the actual FastAPI application and isolated PostgreSQL
+storage.
+
+The tests verify catalog filtering, room details,
+occupancy status, anonymous reporting, expiration
+boundaries, acceptance ordering, validation and
+storage failure handling.
+
+Browser JavaScript is not included in these coverage
+measurements. Mutation testing, sustained workload
+testing and targeted timestamp verification under
+lock contention were not performed.
+
+Passing tests and coverage measurements do not
+establish the complete absence of defects.
 
 ### Testing Evidence
 
-Test inventories, risk analysis, coverage measurements, and execution results are maintained under:
+Test inventories, risk analysis, coverage measurements,
+and execution results are maintained under:
 
 `docs/p3/evidence/testing/`
 
-Preliminary foundation test results must not be interpreted as verification of the complete application.
+Latest evidence files:
+
+- `dec02-final-test-results.md`
+- `dec02-final-test-output.txt`
+- `dec02-final-coverage-totals.json`
+- `test-inventory.md`
+- `partitions-and-boundaries.md`
+
+Earlier checkpoint evidence is retained to document
+testing progression and defect resolution.
+
+Preliminary foundation test results must not be
+interpreted as verification of the complete application.

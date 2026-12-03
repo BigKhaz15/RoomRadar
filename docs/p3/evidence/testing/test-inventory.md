@@ -357,3 +357,69 @@ HTTP endpoints were unavailable during this execution.
 
 The database-backed tests provide supporting evidence,
 but they do not replace HTTP-level verification.
+
+## 16. Final Integration Checkpoint — December 2, 2026
+
+Tested commit: `f5b9726876b72e15826e132102d99567fb555093`
+
+### Additional Repository Tests
+
+| ID | Scenario | Oracle | Result |
+|---|---|---|---|
+| T07 | Report commits after a prior room lookup | A separate connection can read the accepted report before the writer closes | PASS |
+| T08 | Acceptance order takes precedence over timestamps | The report with the highest acceptance order is selected even when its timestamp is earlier | PASS |
+
+### Business HTTP Integration Tests
+
+File: `tests/test_api_integration.py`
+
+| ID | Scenario | Cases | Result |
+|---|---|---:|---|
+| INT-01 | Retrieve all rooms in identifier order | 1 | PASS |
+| INT-02 | Building filtering | 1 | PASS |
+| INT-03 | Combined AND filtering | 1 | PASS |
+| INT-04 | No matching rooms | 1 | PASS |
+| INT-05 | Valid Empty and Occupied reports | 2 | PASS |
+| INT-06 | Nonexistent room submission | 1 | PASS |
+| INT-07 | Invalid, empty and missing observations | 3 | PASS |
+| INT-08 | Storage failure and rollback | 1 | PASS |
+| INT-09 | Current occupancy and timestamps | 1 | PASS |
+| INT-10 | Missing report | 1 | PASS |
+| INT-11 | Report age of 3599 seconds | 1 | PASS |
+| INT-12 | Report age of 3600 seconds | 1 | PASS |
+| INT-13 | Report age of 3601 seconds | 1 | PASS |
+| INT-14 | Anonymous reporting and identity rejection | 1 | PASS |
+| INT-15 | Latest accepted report determines occupancy | 1 | PASS |
+| INT-16 | Existing room details | 1 | PASS |
+| INT-17 | Nonexistent room details and occupancy | 2 | PASS |
+| INT-18 | Deferred optional filters | 0 | N/A |
+| INT-19 | Capacity boundaries and invalid capacity | 7 | PASS |
+| INT-20 | Matching and unknown amenities | 2 | PASS |
+| Total | | 30 | PASS |
+
+All 19 applicable planned HTTP scenarios were exercised.
+INT-18 is not applicable under the current implemented
+filter scope.
+
+### Final Combined Suite
+
+- Collected: 68
+- Passed: 68
+- Failed: 0
+- Skipped: 0
+- Subtests passed: 16
+- Statement coverage: 82.70%
+- Branch coverage: 70.83%
+- Combined coverage: 81.23%
+- Execution time: 20.10 seconds
+- Exit code: 0
+
+The six previously documented manual database safety
+checks remain separate from the 68 automated test cases.
+
+This checkpoint supersedes earlier pending HTTP integration
+statuses and regression totals.
+
+Evidence: `dec02-final-test-results.md`,
+`dec02-final-test-output.txt`, and
+`dec02-final-coverage-totals.json`.

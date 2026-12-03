@@ -278,3 +278,37 @@ Evidence:
 
 Database-backed integration evidence does not replace
 business HTTP integration or browser verification.
+
+## 9. Final HTTP Partition and Boundary Verification — December 2, 2026
+
+The following partitions and boundaries were exercised
+through the actual FastAPI application and isolated
+PostgreSQL database.
+
+| Input or condition | Tested partitions and boundaries | Test IDs | Result |
+|---|---|---|---|
+| Catalog filters | No filters, individual filters, combined filters, no matches | INT-01–04 | PASS |
+| Room identifier | Existing and nonexistent room | INT-06, INT-16–17 | PASS |
+| Observation | Empty, Occupied, invalid string, empty string, missing field | INT-05, INT-07 | PASS |
+| Minimum capacity | 1, 4, 5, 11, 0, -1, nonnumeric | INT-19 | PASS |
+| Building | Matching and nonexistent building | INT-02, INT-04 | PASS |
+| Amenity | Matching and nonexistent amenity | INT-20 | PASS |
+| Report availability | Existing report and missing report | INT-09–10 | PASS |
+| Report age | 3599, 3600 and 3601 seconds | INT-11–13 | PASS |
+| Identity fields | Valid anonymous payload and rejected extra identity field | INT-14 | PASS |
+| Storage outcome | Successful commit and injected storage failure | INT-05, INT-08, T07 | PASS |
+| Acceptance order | Sequential reports, equal timestamps, reversed timestamps and concurrent submissions | INT-15, T03–04, T08, DBI-01 | PASS |
+
+### Remaining Limitations
+
+- INT-18 is not applicable under the current filter scope.
+- Browser-level behavior is not verified by these tests.
+- Timestamp assignment under lock contention has not
+  been independently tested with a targeted timing test.
+- Sustained workload and performance boundaries were
+  not evaluated.
+- Additional malformed input combinations and uncovered
+  implementation paths may require future testing.
+
+All listed executed HTTP partitions and boundaries passed
+at commit `f5b9726876b72e15826e132102d99567fb555093`.
