@@ -46,3 +46,12 @@ Observed:
 This verifies acknowledgment after a confirmed commit and failed status
 lookup. It does not resolve an uncertain commit outcome caused by a
 connection loss during commit.
+
+src\roomradar\reporting.py           23      7      6      2    69%   34, 40-46
+src\roomradar\repository.py          66     16     12      1    78%   13-14, 20-34, 113
+src\roomradar\schemas.py             54      0      0      0   100%
+src\roomradar\status.py              11      0      4      0   100%
+-----------------------------------------------------------------------------
+TOTAL                               346     59     48      6    81%
+69 passed, 1 warning, 16 subtests passed in 22.35s
+(.venv) PS C:\Users\Adamk\Projects\RoomRadar> 
