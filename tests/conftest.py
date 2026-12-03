@@ -212,3 +212,15 @@ def seeded_pg_conn(pg_conn):
 
     seed_synthetic_catalog(pg_conn)
     return pg_conn
+
+
+@pytest.fixture
+def db_client(seeded_pg_conn, test_database_url, monkeypatch):
+    """Provide an HTTP client backed by the isolated test database."""
+
+    monkeypatch.setenv("DATABASE_URL", test_database_url)
+
+    from roomradar.main import app
+
+    with TestClient(app) as test_client:
+        yield test_client
