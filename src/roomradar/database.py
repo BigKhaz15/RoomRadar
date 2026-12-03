@@ -77,7 +77,7 @@ def get_database_url(env_var: str = DEFAULT_DATABASE_URL_ENV) -> str:
 def get_connection(database_url: str | None = None) -> Iterator[psycopg.Connection]:
     """Yield a per-operation PostgreSQL connection with explicit transaction handling."""
     dsn = database_url or get_database_url()
-    conn = psycopg.connect(dsn, row_factory=dict_row, autocommit=False)
+    conn = psycopg.connect(dsn, row_factory=dict_row, autocommit=True)
     try:
         yield conn
     finally:
