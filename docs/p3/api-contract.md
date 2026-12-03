@@ -299,6 +299,11 @@ Clear obsolete timers when changing or closing a room view.
 
 The baseline does not require push updates for other users’ submissions.
 
+The browser conservatively subtracts the full request duration from
+remaining_seconds and tracks deadlines using performance.now().
+This avoids extending report lifetime because of network delay, but can
+display Unknown slightly early by up to the deducted request duration.
+
 ## 9. Review before integration
 
 - Roshan checks storage models, acceptance ordering and repository signatures.
