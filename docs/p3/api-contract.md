@@ -1,11 +1,14 @@
 # RoomRadar P3 API and Service Contract
 
-Status: Proposed for team review.
+Status: Implemented interface reference.
 Owner: Adam Khazem.
 
-This contract defines implementation interfaces for the approved P2 behavior.
-It does not claim that these endpoints are already implemented.
+This document describes the interfaces implemented in the integrated
+P3 application on main. It carries forward the P2 reporting rules and
+documents the post-commit acknowledgment refinement and browser timing
+qualification.
 
+Verification evidence is recorded under docs/p3/evidence/.
 ## 1. Common conventions
 
 - API prefix: /api
@@ -82,9 +85,8 @@ Each rooms entry uses the room representation above.
 
 Building filtering is MUST.
 Minimum-capacity filtering is SHOULD; amenity filtering is COULD.
-If either optional filter is deferred, document that decision and remove its
-control from the UI. An unsupported supplied filter returns 422; it must
-not be silently ignored.
+All three filters are implemented. Building and amenity values use exact
+catalog matching; all supplied filters combine using AND.
 
 ### GET /api/rooms/{room_identifier}
 
@@ -304,12 +306,19 @@ remaining_seconds and tracks deadlines using performance.now().
 This avoids extending report lifetime because of network delay, but can
 display Unknown slightly early by up to the deducted request duration.
 
-## 9. Review before integration
+## 9. Change control and verification
 
-- Roshan checks storage models, acceptance ordering and repository signatures.
-- Raghameena checks filtering and status interfaces.
-- Tien checks whether responses support the required browser workflows.
-- Malak checks that behavior and errors can be tested.
+Changes to these interfaces must be coordinated through a pull request,
+checked against affected callers and tests, and merged by another teammate.
 
-Record agreement or requested changes in the foundation PR.
-This document remains proposed until that review occurs.
+Recorded verification includes:
+- API and PostgreSQL integration tests under tests/.
+- Post-commit acknowledgment verification in
+  docs/p3/evidence/post-commit-acknowledgment.md.
+- Browser timing and room-switch verification in
+  docs/p3/evidence/browser-final-check.md.
+- Final macOS verification in
+  docs/p3/evidence/clean-clone/dec03-macos-verification.md.
+
+Passing recorded checks does not establish exhaustive browser,
+load, outage or operating-system sleep/resume coverage.
