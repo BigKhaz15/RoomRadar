@@ -1,54 +1,49 @@
 # RoomRadar Development Setup
 
-## Implementation and branches
+## Implementation
 
-The backend on p3/adam provides database-backed room browsing,
-filtering, occupancy lookup and anonymous report submission.
+The main branch contains the integrated browser interface, FastAPI backend
+and PostgreSQL persistence.
 
-The integration/ui-check branch combines that backend with Tien's
-browser interface for integration testing. It is not the final release.
-
-These branch instructions apply while the associated PRs are under
-review. After integration into main, use main as the shared baseline.
+Implemented workflows include room browsing, combined filtering, room
+details, anonymous occupancy reporting and automatic report expiration.
 
 ## Prerequisites
 
 - Git
 - Standard Python 3.12
 - PostgreSQL 17, including command-line tools
-- An editor such as VS Code
 - A modern browser
+- An editor such as VS Code for development
 
-Windows instructions were exercised during development.
-Independent clean-clone verification remains assigned to Jeimy.
+PostgreSQL must be running before database initialization or application use.
 
-## Clone the complete repository
+Recorded verification environments:
+- Windows: Python 3.12.10 and PostgreSQL 17.12.
+- macOS: Python 3.12.16 and PostgreSQL 17.12.
 
-Use a local folder outside OneDrive or other synchronized folders.
+## Clone the repository
 
-```powershell
+Run in PowerShell or macOS Terminal:
+
+```text
 git clone https://github.com/BigKhaz15/RoomRadar.git
 cd RoomRadar
-git fetch origin
+git switch main
+git pull --ff-only origin main
 ```
 
-For backend development and API testing:
+Use a local folder outside OneDrive or other synchronized folders.
+The integrated application runs from main; temporary integration branches
+are not required.
 
-```powershell
-git switch p3/adam
+For contributions, create your own branch from updated main:
+
+```text
+git switch -c p3/your-name-your-task
 ```
 
-For the combined browser/backend checkpoint:
-
-```powershell
-git switch integration/ui-check
-```
-
-For your own contributions, work on your assigned branch.
-Do not push changes to another member's branch without coordination.
-
-Before switching branches, run git status and preserve any
-uncommitted work. Do not discard changes merely to switch branches.
+Before switching branches, preserve any uncommitted work.
 
 ## Create the Python environment
 
@@ -63,12 +58,6 @@ Activation is optional because commands use the environment directly.
 Create a separate environment on each computer.
 
 The backend requires psycopg[binary], declared in requirements.txt.
-If pytest is not yet included in your branch's requirements-dev.txt,
-install it locally:
-
-```powershell
-& ".\.venv\Scripts\python.exe" -m pip install pytest
-```
 
 Never commit .venv, real .env files or credentials.
 
@@ -210,10 +199,6 @@ Open:
 - API documentation: http://127.0.0.1:8000/docs
 - Room catalog: http://127.0.0.1:8000/api/rooms
 
-The full browser interface requires a branch containing Tien's UI,
-such as integration/ui-check. The backend-only branch may still show
-the starter page at /.
-
 Expected health response:
 
 ```json
@@ -315,18 +300,75 @@ Do not blindly accept one version or discard teammates' work.
 - Missing psycopg or another dependency: install requirements-dev.txt
   using the project's .venv Python.
 - Empty catalog: initialize and seed the development database.
-- Missing business endpoints: check your branch and whether API changes
-  are included.
-- Missing full UI: use a branch containing Tien's interface.
+- Missing business endpoints or browser interface: confirm you are using
+  updated main, restart the application from that checkout, and reload
+  the browser.
 - Port 8000 already in use: stop the previous application process.
 
 Do not include credentials in screenshots, issues or test logs.
 
-## Independent verification
+## macOS commands
 
-Jeimy performs the final clean-clone check on a separate machine.
-Record actual commands, prerequisite versions, commit, results and failures
-under docs/p3/evidence/clean-clone/ for Appendix B.
+From the repository root:
 
-macOS/Linux setup still requires platform-specific instructions and
-independent verification.
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pip check
+export PYTHONPATH="$PWD/src"
+```
+
+Use `psql -d postgres` with your local PostgreSQL administrator account
+to perform the database and test-role setup described above.
+
+Set the development and test connection strings locally in the same
+terminal. Replace these placeholders with your actual configuration:
+
+```bash
+export DATABASE_URL="<development connection string>"
+export TEST_DATABASE_URL="<test connection string>"
+```
+
+Connection strings use this format:
+
+```text
+postgresql://USER:PASSWORD@localhost:5432/DATABASE
+```
+
+Use separate development and test databases. The test database must be
+named roomradar_test and use roomradar_test_user. URL-encode reserved
+characters in passwords. Do not share or commit credential-bearing URLs.
+
+Initialize and start the application:
+
+```bash
+.venv/bin/python -m roomradar.database init-and-seed
+.venv/bin/python -m uvicorn roomradar.main:app --app-dir src
+```
+
+Stop the server with Ctrl+C before running tests in that terminal:
+
+```bash
+.venv/bin/python -m pytest tests/ -q --cov=roomradar --cov-branch --cov-report=term-missing
+```
+
+## Recorded independent verification
+
+Jeimy Rodriguez performed verification on macOS on December 3, 2026,
+using a fresh checkout and Python environment with existing PostgreSQL
+databases. Adam provided setup guidance; Jeimy executed the checks.
+
+At implementation commit 9327992097d032c61f66e9751c3a1f2699a7be18:
+- 69 tests and 16 subtests passed.
+- One TestClient deprecation warning was reported.
+- Combined Python statement-and-branch coverage displayed 81%.
+- Five browser checks passed: catalog display, combined filtering,
+  clearing filters, report submission and persistence after refresh.
+
+Evidence:
+- [Verification summary](evidence/clean-clone/dec03-macos-verification.md)
+- [Terminal transcript](evidence/clean-clone/dec03-macos-transcript.txt)
+
+The initial clone and dependency installation were not captured in the
+retained transcript. This was guided verification, not an entirely
+unguided setup exercise. Linux has not been independently verified.
